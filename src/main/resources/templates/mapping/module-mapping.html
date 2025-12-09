@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${module.moduleName} + ' - Column Mapping'">Module Mapping</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f5f5; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; }
+        .header { background: #2c3e50; color: white; padding: 20px; border-radius: 8px 8px 0 0; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { font-size: 24px; }
+        .header .back-link { color: #bdc3c7; text-decoration: none; }
+        .header .back-link:hover { color: white; }
+        .content { background: white; padding: 30px; border-radius: 0 0 8px 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+
+        .info-box { background: #e8f4fd; border: 1px solid #bee5eb; border-radius: 8px; padding: 15px; margin-bottom: 25px; }
+        .info-box h3 { color: #0c5460; margin-bottom: 10px; font-size: 16px; }
+        .info-box p { color: #0c5460; font-size: 14px; }
+
+        .table-info { display: flex; gap: 20px; align-items: center; justify-content: center; margin-bottom: 30px; padding: 20px; background: #f8f9fa; border-radius: 8px; }
+        .table-box { padding: 15px 25px; border-radius: 8px; font-weight: 600; text-align: center; }
+        .source-box { background: #e3f2fd; color: #1976d2; border: 2px solid #1976d2; }
+        .target-box { background: #e8f5e9; color: #388e3c; border: 2px solid #388e3c; }
+        .arrow-box { font-size: 30px; color: #3498db; }
+        .table-box small { display: block; font-size: 11px; font-weight: normal; margin-bottom: 5px; opacity: 0.8; }
+
+        .mapping-section { margin-bottom: 30px; }
+        .mapping-title { font-size: 18px; font-weight: 600; color: #2c3e50; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 2px solid #3498db; }
+
+        .mapping-row { display: flex; align-items: center; gap: 15px; padding: 15px; background: #f8f9fa; border-radius: 8px; margin-bottom: 10px; }
+        .mapping-row:hover { background: #eef2f7; }
+        .mapping-row select { flex: 1; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
+        .mapping-row select:focus { outline: none; border-color: #3498db; }
+        .mapping-arrow { font-size: 20px; color: #3498db; font-weight: bold; }
+        .mapping-label { width: 100px; font-weight: 500; color: #666; text-align: right; }
+
+        .btn { padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
+        .btn-primary { background: #3498db; color: white; }
+        .btn-primary:hover { background: #2980b9; }
+        .btn-success { background: #27ae60; color: white; }
+        .btn-success:hover { background: #219a52; }
+        .btn-lg { padding: 12px 30px; font-size: 16px; }
+
+        .btn-container { text-align: center; margin-top: 30px; }
+
+        .alert { padding: 12px 15px; border-radius: 4px; margin-bottom: 15px; }
+        .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .alert-danger { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+
+        .current-mapping { margin-top: 30px; padding-top: 20px; border-top: 1px solid #e0e0e0; }
+        .current-mapping h4 { color: #666; margin-bottom: 15px; font-size: 14px; }
+        .mapping-item { display: inline-flex; align-items: center; gap: 8px; background: #e8f5e9; padding: 8px 15px; border-radius: 20px; margin: 5px; font-size: 13px; }
+        .mapping-item .source { color: #1976d2; font-weight: 500; }
+        .mapping-item .target { color: #388e3c; font-weight: 500; }
+        .mapping-item .arrow { color: #666; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div>
+                <h1 th:text="${module.moduleName}">Module Name</h1>
+            </div>
+            <a th:href="@{/mapping}" class="back-link">Back to List</a>
+        </div>
+        <div class="content">
+            <div id="alertContainer"></div>
+
+            <div class="info-box">
+                <h3>Column Mapping Configuration</h3>
+                <p>Source 테이블의 각 컬럼을 Target 테이블의 어떤 컬럼으로 매핑할지 선택하세요.</p>
+            </div>
+
+            <!-- Table Info -->
+            <div class="table-info">
+                <div class="table-box source-box">
+                    <small>SOURCE</small>
+                    <div>source_data</div>
+                </div>
+                <div class="arrow-box">→</div>
+                <div class="table-box target-box">
+                    <small>TARGET</small>
+                    <div>target_data</div>
+                </div>
+            </div>
+
+            <!-- Column Mappings -->
+            <div class="mapping-section">
+                <div class="mapping-title">Value Column Mappings</div>
+
+                <div class="mapping-row">
+                    <span class="mapping-label">value1</span>
+                    <select id="mapping_value1">
+                        <option value="">-- 매핑 안함 --</option>
+                        <option value="target_value1">target_value1</option>
+                        <option value="target_value2">target_value2</option>
+                        <option value="target_value3">target_value3</option>
+                    </select>
+                    <span class="mapping-arrow">→</span>
+                    <span style="flex:1; color:#388e3c; font-weight:500;" id="target_display_1">-</span>
+                </div>
+
+                <div class="mapping-row">
+                    <span class="mapping-label">value2</span>
+                    <select id="mapping_value2">
+                        <option value="">-- 매핑 안함 --</option>
+                        <option value="target_value1">target_value1</option>
+                        <option value="target_value2">target_value2</option>
+                        <option value="target_value3">target_value3</option>
+                    </select>
+                    <span class="mapping-arrow">→</span>
+                    <span style="flex:1; color:#388e3c; font-weight:500;" id="target_display_2">-</span>
+                </div>
+
+                <div class="mapping-row">
+                    <span class="mapping-label">value3</span>
+                    <select id="mapping_value3">
+                        <option value="">-- 매핑 안함 --</option>
+                        <option value="target_value1">target_value1</option>
+                        <option value="target_value2">target_value2</option>
+                        <option value="target_value3">target_value3</option>
+                    </select>
+                    <span class="mapping-arrow">→</span>
+                    <span style="flex:1; color:#388e3c; font-weight:500;" id="target_display_3">-</span>
+                </div>
+            </div>
+
+            <div class="btn-container">
+                <button class="btn btn-success btn-lg" onclick="saveAllMappings()">Save Mappings</button>
+            </div>
+
+            <!-- Current Mappings -->
+            <div class="current-mapping">
+                <h4>Current Saved Mappings</h4>
+                <div id="savedMappings">
+                    <span th:if="${columnMappings == null or columnMappings.isEmpty()}" style="color:#999;">No mappings configured</span>
+                    <span th:each="cm : ${columnMappings}" class="mapping-item">
+                        <span class="source" th:text="${cm.sourceColumn}">value1</span>
+                        <span class="arrow">→</span>
+                        <span class="target" th:text="${cm.targetColumn}">target_value1</span>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        const moduleId = [[${module.moduleId}]];
+        const contextPath = [[${#httpServletRequest.contextPath}]];
+        const existingMappings = [[${columnMappings}]] || [];
+
+        // 페이지 로드 시 기존 매핑 적용
+        document.addEventListener('DOMContentLoaded', function() {
+            existingMappings.forEach(function(mapping) {
+                const selectId = 'mapping_' + mapping.sourceColumn;
+                const select = document.getElementById(selectId);
+                if (select) {
+                    select.value = mapping.targetColumn;
+                    updateDisplay(mapping.sourceColumn.replace('value', ''), mapping.targetColumn);
+                }
+            });
+
+            // select 변경 이벤트 등록
+            ['value1', 'value2', 'value3'].forEach(function(col) {
+                const select = document.getElementById('mapping_' + col);
+                select.addEventListener('change', function() {
+                    const num = col.replace('value', '');
+                    updateDisplay(num, this.value);
+                });
+            });
+        });
+
+        function updateDisplay(num, value) {
+            document.getElementById('target_display_' + num).textContent = value || '-';
+        }
+
+        function showAlert(message, type) {
+            const alertContainer = document.getElementById('alertContainer');
+            alertContainer.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+            setTimeout(() => alertContainer.innerHTML = '', 3000);
+        }
+
+        function saveAllMappings() {
+            const mappings = [];
+            const sourceTable = 'source_data';
+            const targetTable = 'target_data';
+
+            ['value1', 'value2', 'value3'].forEach(function(sourceCol) {
+                const targetCol = document.getElementById('mapping_' + sourceCol).value;
+                if (targetCol) {
+                    mappings.push({
+                        moduleId: moduleId,
+                        sourceTable: sourceTable,
+                        sourceColumn: sourceCol,
+                        targetTable: targetTable,
+                        targetColumn: targetCol
+                    });
+                }
+            });
+
+            if (mappings.length === 0) {
+                showAlert('Please select at least one mapping', 'danger');
+                return;
+            }
+
+            // 먼저 기존 매핑 삭제 후 새로 저장
+            fetch(`${contextPath}/api/mapping/column/batch`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(mappings)
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    showAlert('Mappings saved successfully! (' + mappings.length + ' mappings)', 'success');
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    showAlert(result.message, 'danger');
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                showAlert('Failed to save mappings', 'danger');
+            });
+        }
+    </script>
+</body>
+</html>

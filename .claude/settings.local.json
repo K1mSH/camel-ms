@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(gradlew clean build:*)",
+      "Bash(dir:*)",
+      "Bash(./gradlew.bat clean build -x test)",
+      "Bash(./gradlew.bat bootRun)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

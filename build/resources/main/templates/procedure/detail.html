@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>프로시저 상세 - DBSync Manager</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f5f5f5; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 { color: #333; margin-bottom: 20px; }
+        .nav { margin-bottom: 20px; }
+        .nav a { color: #2196F3; text-decoration: none; margin-right: 15px; }
+        .nav a:hover { text-decoration: underline; }
+
+        .detail-card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .detail-header {
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .detail-header h2 { font-size: 18px; }
+        .detail-body { padding: 20px; }
+        .detail-row {
+            display: grid;
+            grid-template-columns: 150px 1fr;
+            margin-bottom: 15px;
+        }
+        .detail-row .label {
+            font-weight: 600;
+            color: #666;
+        }
+        .detail-row .value {
+            color: #333;
+        }
+        .detail-row pre {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-size: 13px;
+            white-space: pre-wrap;
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .status-badge.success { background: #e8f5e9; color: #2e7d32; }
+        .status-badge.failed { background: #ffebee; color: #c62828; }
+        .status-badge.running { background: #fff3e0; color: #e65100; }
+        .status-badge.active { background: #e3f2fd; color: #1565c0; }
+        .status-badge.inactive { background: #fafafa; color: #9e9e9e; }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn-primary { background: #2196F3; color: white; }
+        .btn-primary:hover { background: #1976D2; }
+        .btn-secondary { background: #e0e0e0; color: #333; }
+        .btn-secondary:hover { background: #bdbdbd; }
+        .btn-success { background: #4CAF50; color: white; }
+        .btn-success:hover { background: #388E3C; }
+        .btn-danger { background: #f44336; color: white; }
+        .btn-danger:hover { background: #d32f2f; }
+
+        .actions { display: flex; gap: 10px; }
+
+        .recent-logs {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .recent-logs h3 {
+            padding: 15px 20px;
+            border-bottom: 1px solid #eee;
+        }
+        .log-list { padding: 0; }
+        .log-item {
+            padding: 15px 20px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .log-item:last-child { border-bottom: none; }
+        .log-info { flex: 1; }
+        .log-time { font-size: 13px; color: #666; }
+        .log-result { font-size: 12px; color: #999; margin-top: 5px; }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            border-radius: 8px;
+            color: white;
+            z-index: 1002;
+            display: none;
+        }
+        .toast.show { display: block; }
+        .toast.success { background: #4CAF50; }
+        .toast.error { background: #f44336; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="nav">
+            <a th:href="@{/}">홈</a>
+            <a th:href="@{/procedure}">프로시저 관리</a>
+            <span>상세</span>
+        </div>
+
+        <div class="detail-card">
+            <div class="detail-header">
+                <h2 th:text="${procedure.procedureName}">프로시저 명</h2>
+                <div class="actions">
+                    <button class="btn btn-success" th:onclick="'executeProcedure(\'' + ${procedure.procedureId} + '\')'">실행</button>
+                    <a th:href="@{/procedure/form/{id}(id=${procedure.procedureId})}" class="btn btn-secondary">수정</a>
+                    <a th:href="@{/procedure/logs/{id}(id=${procedure.procedureId})}" class="btn btn-secondary">로그</a>
+                    <a th:href="@{/procedure}" class="btn btn-secondary">목록</a>
+                </div>
+            </div>
+            <div class="detail-body">
+                <div class="detail-row">
+                    <div class="label">프로시저 ID</div>
+                    <div class="value" th:text="${procedure.procedureId}">PROC_001</div>
+                </div>
+                <div class="detail-row">
+                    <div class="label">상태</div>
+                    <div class="value">
+                        <span class="status-badge" th:classappend="${procedure.useYn == 'Y' ? 'active' : 'inactive'}"
+                              th:text="${procedure.useYn == 'Y' ? '활성' : '비활성'}">활성</span>
+                        <span th:if="${procedure.lastExecStatus}" class="status-badge"
+                              th:classappend="${procedure.lastExecStatus.toLowerCase()}"
+                              th:text="${procedure.lastExecStatus == 'SUCCESS' ? '성공' : (procedure.lastExecStatus == 'FAILED' ? '실패' : procedure.lastExecStatus)}">성공</span>
+                    </div>
+                </div>
+                <div class="detail-row">
+                    <div class="label">설명</div>
+                    <div class="value" th:text="${procedure.procedureDesc ?: '-'}">설명</div>
+                </div>
+                <div class="detail-row">
+                    <div class="label">쿼리 타입</div>
+                    <div class="value" th:text="${procedure.queryType}">SELECT</div>
+                </div>
+                <div class="detail-row">
+                    <div class="label">SQL 쿼리</div>
+                    <div class="value">
+                        <pre th:text="${procedure.sqlQuery}">SELECT * FROM ...</pre>
+                    </div>
+                </div>
+                <div class="detail-row">
+                    <div class="label">스케줄</div>
+                    <div class="value" th:text="${procedure.scheduleCron ?: '수동 실행'}">0 0 2 * * ?</div>
+                </div>
+                <div class="detail-row">
+                    <div class="label">타임아웃</div>
+                    <div class="value" th:text="${procedure.timeoutSeconds + '초'}">300초</div>
+                </div>
+                <div class="detail-row">
+                    <div class="label">실행 우선순위</div>
+                    <div class="value" th:text="${procedure.execPriority}">10</div>
+                </div>
+                <div class="detail-row">
+                    <div class="label">마지막 실행</div>
+                    <div class="value" th:text="${procedure.lastExecTime != null ? #temporals.format(procedure.lastExecTime, 'yyyy-MM-dd HH:mm:ss') : '-'}">-</div>
+                </div>
+                <div class="detail-row">
+                    <div class="label">마지막 결과</div>
+                    <div class="value" th:text="${procedure.lastExecResult ?: '-'}">-</div>
+                </div>
+                <div class="detail-row">
+                    <div class="label">연속 실패</div>
+                    <div class="value" th:text="${procedure.consecutiveFailures + '회'}">0회</div>
+                </div>
+                <div class="detail-row">
+                    <div class="label">담당자</div>
+                    <div class="value">
+                        <span th:text="${procedure.managerName ?: '-'}">-</span>
+                        <span th:if="${procedure.managerEmail}" th:text="'(' + ${procedure.managerEmail} + ')'"></span>
+                    </div>
+                </div>
+                <div class="detail-row">
+                    <div class="label">등록일</div>
+                    <div class="value" th:text="${procedure.regDt != null ? #temporals.format(procedure.regDt, 'yyyy-MM-dd HH:mm:ss') : '-'}">-</div>
+                </div>
+                <div class="detail-row">
+                    <div class="label">수정일</div>
+                    <div class="value" th:text="${procedure.updDt != null ? #temporals.format(procedure.updDt, 'yyyy-MM-dd HH:mm:ss') : '-'}">-</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="recent-logs">
+            <h3>최근 실행 로그</h3>
+            <div class="log-list" id="recentLogs">
+                <!-- 동적으로 생성 -->
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script th:inline="javascript">
+        const contextPath = /*[[@{/}]]*/ '/';
+        const procedureId = /*[[${procedure.procedureId}]]*/ '';
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadRecentLogs();
+        });
+
+        function loadRecentLogs() {
+            fetch(`${contextPath}api/procedure/logs/${procedureId}/recent`)
+                .then(response => response.json())
+                .then(result => {
+                    if (result.success) {
+                        renderRecentLogs(result.data);
+                    }
+                })
+                .catch(console.error);
+        }
+
+        function renderRecentLogs(logs) {
+            const container = document.getElementById('recentLogs');
+
+            if (logs.length === 0) {
+                container.innerHTML = '<div class="log-item"><div class="log-info">실행 로그가 없습니다.</div></div>';
+                return;
+            }
+
+            container.innerHTML = logs.map(log => `
+                <div class="log-item">
+                    <div class="log-info">
+                        <div class="log-time">${formatDateTime(log.execStartDt)}</div>
+                        <div class="log-result">
+                            <span class="status-badge ${log.execStatus.toLowerCase()}">${getStatusText(log.execStatus)}</span>
+                            ${log.execDurationMs ? ' - ' + log.execDurationMs + 'ms' : ''}
+                            ${log.affectedRows !== null ? ' - ' + log.affectedRows + '행 처리' : ''}
+                            ${log.resultRows !== null ? ' - ' + log.resultRows + '행 조회' : ''}
+                            ${log.errorMessage ? ' - <span style="color:#c62828;">' + log.errorMessage.substring(0, 50) + '...</span>' : ''}
+                        </div>
+                    </div>
+                    <span class="status-badge ${log.execType.toLowerCase()}">${log.execType === 'SCHEDULED' ? '스케줄' : '수동'}</span>
+                </div>
+            `).join('');
+        }
+
+        function executeProcedure(procedureId) {
+            if (!confirm('프로시저를 실행하시겠습니까?')) return;
+
+            fetch(`${contextPath}api/procedure/${procedureId}/execute`, { method: 'POST' })
+                .then(response => response.json())
+                .then(result => {
+                    if (result.success) {
+                        const status = result.data.execStatus;
+                        if (status === 'SUCCESS') {
+                            showToast('프로시저가 성공적으로 실행되었습니다.', 'success');
+                        } else {
+                            showToast('프로시저 실행 실패: ' + (result.data.errorMessage || '알 수 없는 오류'), 'error');
+                        }
+                        setTimeout(() => location.reload(), 1500);
+                    } else {
+                        showToast('실행 실패: ' + result.message, 'error');
+                    }
+                })
+                .catch(error => {
+                    showToast('API 호출 실패: ' + error, 'error');
+                });
+        }
+
+        function getStatusText(status) {
+            const map = { 'SUCCESS': '성공', 'FAILED': '실패', 'RUNNING': '실행 중' };
+            return map[status] || status;
+        }
+
+        function formatDateTime(dateTimeStr) {
+            if (!dateTimeStr) return '-';
+            const dt = new Date(dateTimeStr);
+            return dt.toLocaleString('ko-KR');
+        }
+
+        function showToast(message, type) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'toast show ' + type;
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+2025-12-09 13:50:06.840  INFO 24860 --- [main] c.g.camel.CamelSyncManagerApplication    : Starting CamelSyncManagerApplication using Java 17.0.11 on DESKTOP-MK0HAQ2 with PID 24860 (D:\dev\claude\GIMS\dbsync-manager-camel\build\classes\java\main started by podo in D:\dev\claude\GIMS\dbsync-manager-camel)
+2025-12-09 13:50:06.859 DEBUG 24860 --- [main] c.g.camel.CamelSyncManagerApplication    : Running with Spring Boot v2.7.14, Spring v5.3.29
+2025-12-09 13:50:06.859  INFO 24860 --- [main] c.g.camel.CamelSyncManagerApplication    : No active profile set, falling back to 1 default profile: "default"
+2025-12-09 13:50:07.838  INFO 24860 --- [main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2025-12-09 13:50:07.903  INFO 24860 --- [main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 50 ms. Found 6 JPA repository interfaces.
+2025-12-09 13:50:08.600  INFO 24860 --- [main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port(s): 8087 (http)
+2025-12-09 13:50:08.607  INFO 24860 --- [main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2025-12-09 13:50:08.607  INFO 24860 --- [main] org.apache.catalina.core.StandardEngine  : Starting Servlet engine: [Apache Tomcat/9.0.78]
+2025-12-09 13:50:08.769  INFO 24860 --- [main] o.a.c.c.C.[.[.[/camel-manager]           : Initializing Spring embedded WebApplicationContext
+2025-12-09 13:50:08.770  INFO 24860 --- [main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 1819 ms
+2025-12-09 13:50:09.076  INFO 24860 --- [main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2025-12-09 13:50:09.110  INFO 24860 --- [main] org.hibernate.Version                    : HHH000412: Hibernate ORM core version 5.6.15.Final
+2025-12-09 13:50:09.229  INFO 24860 --- [main] o.hibernate.annotations.common.Version   : HCANN000001: Hibernate Commons Annotations {5.1.2.Final}
+2025-12-09 13:50:09.314  INFO 24860 --- [main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2025-12-09 13:50:09.686  INFO 24860 --- [main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2025-12-09 13:50:09.697  INFO 24860 --- [main] org.hibernate.dialect.Dialect            : HHH000400: Using dialect: org.hibernate.dialect.PostgreSQLDialect
+2025-12-09 13:50:10.893  INFO 24860 --- [main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000490: Using JtaPlatform implementation: [org.hibernate.engine.transaction.jta.platform.internal.NoJtaPlatform]
+2025-12-09 13:50:10.905  INFO 24860 --- [main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2025-12-09 13:50:16.788  INFO 24860 --- [main] c.g.camel.route.ProcedureSchedulerRoute  : 활성 프로시저 조회 완료: 0 개
+2025-12-09 13:50:19.868  INFO 24860 --- [main] com.gims.camel.route.SchedulerRoute      : 활성 모듈 조회 완료: 1 개
+2025-12-09 13:50:19.902  INFO 24860 --- [main] com.gims.camel.route.SchedulerRoute      : 동적 스케줄 생성: moduleId=sampleDbSync, cron=0/30 * * * * *, routeId=schedule-sampleDbSync
+2025-12-09 13:50:19.923  WARN 24860 --- [main] JpaBaseConfiguration$JpaWebConfiguration : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
+2025-12-09 13:50:20.404  INFO 24860 --- [main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 5 endpoint(s) beneath base path '/actuator'
+2025-12-09 13:50:20.485  INFO 24860 --- [main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port(s): 8087 (http) with context path '/camel-manager'
+2025-12-09 13:50:20.524 DEBUG 24860 --- [scheduling-1] c.g.c.service.ModuleMonitoringService    : 주기적 모듈 상태 체크 시작
+2025-12-09 13:50:20.625  WARN 24860 --- [scheduling-1] c.g.c.service.ModuleMonitoringService    : 모듈 연결 실패: moduleId=sampleDbSync, error=I/O error on GET request for "http://localhost:8090/api/module/status": Connection refused: getsockopt; nested exception is java.net.ConnectException: Connection refused: getsockopt
+2025-12-09 13:50:20.751  INFO 24860 --- [scheduling-1] c.g.c.service.ModuleMonitoringService    : 모듈 상태 변경 로그 저장: moduleId=sampleDbSync, UNKNOWN -> DISCONNECTED
+2025-12-09 13:50:20.788  INFO 24860 --- [main] o.a.c.impl.engine.AbstractCamelContext   : Apache Camel 3.20.6 (DBSyncCamelContext) is starting
+2025-12-09 13:50:20.890  INFO 24860 --- [main] o.a.c.component.quartz.QuartzComponent   : Setting org.quartz.scheduler.jmx.export=true to ensure QuartzScheduler(s) will be enlisted in JMX
+2025-12-09 13:50:20.915  INFO 24860 --- [main] org.quartz.impl.StdSchedulerFactory      : Using default implementation for ThreadExecutor
+2025-12-09 13:50:20.918  INFO 24860 --- [main] org.quartz.simpl.SimpleThreadPool        : Job execution threads will use class loader of thread: main
+2025-12-09 13:50:20.931  INFO 24860 --- [main] org.quartz.core.SchedulerSignalerImpl    : Initialized Scheduler Signaller of type: class org.quartz.core.SchedulerSignalerImpl
+2025-12-09 13:50:20.931  INFO 24860 --- [main] org.quartz.core.QuartzScheduler          : Quartz Scheduler v.2.3.2 created.
+2025-12-09 13:50:20.932  INFO 24860 --- [main] org.quartz.simpl.RAMJobStore             : RAMJobStore initialized.
+2025-12-09 13:50:20.935  INFO 24860 --- [main] org.quartz.core.QuartzScheduler          : Scheduler meta-data: Quartz Scheduler (v2.3.2) 'DefaultQuartzScheduler-DBSyncCamelContext' with instanceId 'NON_CLUSTERED'
+  Scheduler class: 'org.quartz.core.QuartzScheduler' - running locally.
+  NOT STARTED.
+  Currently in standby mode.
+  Number of jobs executed: 0
+  Using thread pool 'org.quartz.simpl.SimpleThreadPool' - with 10 threads.
+  Using job-store 'org.quartz.simpl.RAMJobStore' - which does not support persistence. and is not clustered.
+
+2025-12-09 13:50:20.936  INFO 24860 --- [main] org.quartz.impl.StdSchedulerFactory      : Quartz scheduler 'DefaultQuartzScheduler-DBSyncCamelContext' initialized from an externally provided properties instance.
+2025-12-09 13:50:20.936  INFO 24860 --- [main] org.quartz.impl.StdSchedulerFactory      : Quartz scheduler version: 2.3.2
+2025-12-09 13:50:20.952  INFO 24860 --- [main] o.a.c.component.quartz.QuartzEndpoint    : Job Camel_DBSyncCamelContext.module-sampleDbSync (cron=0/30 * * * * ?, triggerType=CronTriggerImpl, jobClass=CamelJob) is scheduled. Next fire date is 2025-12-09T13:50:30.000+0900
+2025-12-09 13:50:21.029  INFO 24860 --- [main] c.s.b.CamelSpringBootApplicationListener : Starting CamelMainRunController to ensure the main thread keeps running
+2025-12-09 13:50:21.029  INFO 24860 --- [CamelMainRunController] org.apache.camel.main.MainSupport        : Apache Camel (Main) 3.20.6 is starting
+2025-12-09 13:50:21.045  INFO 24860 --- [main] o.a.c.impl.engine.AbstractCamelContext   : Routes startup (started:10)
+2025-12-09 13:50:21.045  INFO 24860 --- [main] o.a.c.impl.engine.AbstractCamelContext   :     Started schedule-sampleDbSync (quartz://module-sampleDbSync)
+2025-12-09 13:50:21.045  INFO 24860 --- [main] o.a.c.impl.engine.AbstractCamelContext   :     Started external-module-execution (direct://executeExternalModule)
+2025-12-09 13:50:21.045  INFO 24860 --- [main] o.a.c.impl.engine.AbstractCamelContext   :     Started log-execution-start (direct://logExecutionStart)
+2025-12-09 13:50:21.045  INFO 24860 --- [main] o.a.c.impl.engine.AbstractCamelContext   :     Started handle-execution-success (direct://handleExecutionSuccess)
+2025-12-09 13:50:21.045  INFO 24860 --- [main] o.a.c.impl.engine.AbstractCamelContext   :     Started handle-execution-failure (direct://handleExecutionFailure)
+2025-12-09 13:50:21.045  INFO 24860 --- [main] o.a.c.impl.engine.AbstractCamelContext   :     Started module-execution-error (direct://moduleExecutionError)
+2025-12-09 13:50:21.045  INFO 24860 --- [main] o.a.c.impl.engine.AbstractCamelContext   :     Started procedure-schedule-loader (timer://procedureScheduleLoader)
+2025-12-09 13:50:21.045  INFO 24860 --- [main] o.a.c.impl.engine.AbstractCamelContext   :     Started procedure-executor (direct://executeProcedure)
+2025-12-09 13:50:21.045  INFO 24860 --- [main] o.a.c.impl.engine.AbstractCamelContext   :     Started procedure-error-handler (direct://procedureError)
+2025-12-09 13:50:21.045  INFO 24860 --- [main] o.a.c.impl.engine.AbstractCamelContext   :     Started schedule-loader (timer://scheduleLoader)
+2025-12-09 13:50:21.045  INFO 24860 --- [main] o.a.c.impl.engine.AbstractCamelContext   : Apache Camel 3.20.6 (DBSyncCamelContext) started in 569ms (build:42ms init:267ms start:260ms)
+2025-12-09 13:50:21.050  INFO 24860 --- [main] o.a.c.component.quartz.QuartzComponent   : Starting Quartz scheduler: org.quartz.impl.StdScheduler@4e4ee99
+2025-12-09 13:50:21.050  INFO 24860 --- [main] org.quartz.core.QuartzScheduler          : Scheduler DefaultQuartzScheduler-DBSyncCamelContext_$_NON_CLUSTERED started.
+2025-12-09 13:50:21.052  INFO 24860 --- [main] c.g.camel.CamelSyncManagerApplication    : Started CamelSyncManagerApplication in 14.636 seconds (JVM running for 15.312)
+2025-12-09 13:50:21.060  INFO 24860 --- [main] com.gims.camel.config.DataInitializer    : 초기 데이터 설정 시작
+2025-12-09 13:50:21.092  INFO 24860 --- [main] com.gims.camel.config.DataInitializer    : 기존 모듈 데이터 존재: 1 개
+2025-12-09 13:50:21.093  INFO 24860 --- [main] com.gims.camel.config.DataInitializer    : 초기 데이터 설정 완료
+2025-12-09 13:50:21.093  INFO 24860 --- [main] c.g.camel.CamelSyncManagerApplication    : 
+
+2025-12-09 13:50:21.093  INFO 24860 --- [main] c.g.camel.CamelSyncManagerApplication    : ========================================
+2025-12-09 13:50:21.094  INFO 24860 --- [main] c.g.camel.CamelSyncManagerApplication    :   DB Sync Manager (Apache Camel) 시작 완료
+2025-12-09 13:50:21.094  INFO 24860 --- [main] c.g.camel.CamelSyncManagerApplication    : ========================================
+2025-12-09 13:50:21.094  INFO 24860 --- [main] c.g.camel.CamelSyncManagerApplication    :   Local:    http://localhost:8087/camel-manager
+2025-12-09 13:50:21.094  INFO 24860 --- [main] c.g.camel.CamelSyncManagerApplication    :   H2 Console: http://localhost:8087/camel-manager/h2-console
+2025-12-09 13:50:21.094  INFO 24860 --- [main] c.g.camel.CamelSyncManagerApplication    :   Actuator:   http://localhost:8087/camel-manager/actuator
+2025-12-09 13:50:21.094  INFO 24860 --- [main] c.g.camel.CamelSyncManagerApplication    :   Camel Routes: http://localhost:8087/camel-manager/actuator/camelroutes
+2025-12-09 13:50:21.094  INFO 24860 --- [main] c.g.camel.CamelSyncManagerApplication    : ========================================
+
+2025-12-09 13:50:22.058  INFO 24860 --- [Camel (DBSyncCamelContext) thread #2 - timer://scheduleLoader] schedule-loader                          : 모듈 스케줄 재로드 시작
+2025-12-09 13:50:22.060  INFO 24860 --- [Camel (DBSyncCamelContext) thread #1 - timer://procedureScheduleLoader] procedure-schedule-loader                : 프로시저 스케줄 재로드 시작
+2025-12-09 13:50:22.063  INFO 24860 --- [Camel (DBSyncCamelContext) thread #2 - timer://scheduleLoader] com.gims.camel.route.SchedulerRoute      : 활성 모듈 조회 완료: 1 개
+2025-12-09 13:50:22.063 DEBUG 24860 --- [Camel (DBSyncCamelContext) thread #2 - timer://scheduleLoader] com.gims.camel.route.SchedulerRoute      : 모듈 스케줄 변경 없음: sampleDbSync
+2025-12-09 13:50:22.063  INFO 24860 --- [Camel (DBSyncCamelContext) thread #2 - timer://scheduleLoader] schedule-loader                          : 모듈 스케줄 재로드 완료
+2025-12-09 13:50:22.067  INFO 24860 --- [Camel (DBSyncCamelContext) thread #1 - timer://procedureScheduleLoader] c.g.camel.route.ProcedureSchedulerRoute  : 활성 프로시저 조회 완료: 0 개
+2025-12-09 13:50:22.068  INFO 24860 --- [Camel (DBSyncCamelContext) thread #1 - timer://procedureScheduleLoader] procedure-schedule-loader                : 프로시저 스케줄 재로드 완료
+2025-12-09 13:50:30.017  INFO 24860 --- [DefaultQuartzScheduler-DBSyncCamelContext_Worker-1] schedule-sampleDbSync                    : 스케줄 실행: moduleId=sampleDbSync, cron=0/30 * * * * *
+2025-12-09 13:50:30.055  INFO 24860 --- [DefaultQuartzScheduler-DBSyncCamelContext_Worker-1] external-module-execution                : 외부 모듈 실행 시작: sampleDbSync
+2025-12-09 13:50:30.057  INFO 24860 --- [DefaultQuartzScheduler-DBSyncCamelContext_Worker-1] c.g.c.processor.ExternalModuleProcessor  : 외부 모듈 실행 프로세서: moduleId=sampleDbSync, url=http://localhost:8090, execId=1
+2025-12-09 13:50:30.057  INFO 24860 --- [DefaultQuartzScheduler-DBSyncCamelContext_Worker-1] c.g.camel.service.ExternalModuleService  : 외부 모듈 실행 요청: moduleId=sampleDbSync, url=http://localhost:8090/api/module/execute, execId=1
+2025-12-09 13:50:30.057  INFO 24860 --- [Camel (DBSyncCamelContext) thread #3 - WireTap] log-execution-start                      : 모듈 실행 시작 로그: moduleId=sampleDbSync, execId=1
+2025-12-09 13:50:30.157  INFO 24860 --- [DefaultQuartzScheduler-DBSyncCamelContext_Worker-1] com.gims.camel.service.MappingService    : 테이블 매핑 생성: source_data -> target_data, 컬럼 수=3
+2025-12-09 13:50:30.157  INFO 24860 --- [DefaultQuartzScheduler-DBSyncCamelContext_Worker-1] com.gims.camel.service.MappingService    : 매핑 설정 조회: moduleId=sampleDbSync, tableMappings=1
+2025-12-09 13:50:30.159  INFO 24860 --- [DefaultQuartzScheduler-DBSyncCamelContext_Worker-1] c.g.camel.service.ExternalModuleService  : 매핑 설정 포함: 1 개의 테이블 매핑
+2025-12-09 13:50:30.193 ERROR 24860 --- [DefaultQuartzScheduler-DBSyncCamelContext_Worker-1] c.g.camel.service.ExternalModuleService  : 외부 모듈 연결 실패: 모듈이 실행 중이지 않거나 URL이 잘못되었습니다 (http://localhost:8090) - moduleId: sampleDbSync
+2025-12-09 13:50:30.194  INFO 24860 --- [DefaultQuartzScheduler-DBSyncCamelContext_Worker-1] external-module-execution                : 외부 모듈 실행 실패: sampleDbSync
+2025-12-09 13:50:30.194  INFO 24860 --- [DefaultQuartzScheduler-DBSyncCamelContext_Worker-1] handle-execution-failure                 : 실행 실패 처리: sampleDbSync, error=외부 모듈 실행 요청 실패

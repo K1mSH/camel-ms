@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${module.moduleName} + ' 상세 모니터링'">모듈 상세 모니터링</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f5f5f5; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 { color: #333; margin-bottom: 10px; }
+        h2 { color: #555; margin: 30px 0 15px; font-size: 18px; }
+        .nav { margin-bottom: 20px; }
+        .nav a { color: #2196F3; text-decoration: none; margin-right: 15px; }
+        .nav a:hover { text-decoration: underline; }
+
+        .status-panel {
+            background: white;
+            border-radius: 8px;
+            padding: 25px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .status-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .module-title {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .status-indicator {
+            width: 16px; height: 16px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .status-indicator.connected { background: #4CAF50; }
+        .status-indicator.disconnected { background: #f44336; }
+        .status-indicator.error { background: #ff9800; }
+        .status-indicator.unknown { background: #9e9e9e; }
+
+        .status-badge {
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .status-badge.connected { background: #e8f5e9; color: #2e7d32; }
+        .status-badge.disconnected { background: #ffebee; color: #c62828; }
+        .status-badge.error { background: #fff3e0; color: #e65100; }
+        .status-badge.unknown { background: #f5f5f5; color: #757575; }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+        .info-item .label { color: #999; font-size: 12px; margin-bottom: 4px; }
+        .info-item .value { color: #333; font-size: 15px; font-weight: 500; }
+        .info-item .value.error { color: #f44336; }
+        .info-item .value.monospace { font-family: monospace; font-size: 13px; }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn-primary { background: #2196F3; color: white; }
+        .btn-primary:hover { background: #1976D2; }
+        .btn-secondary { background: #e0e0e0; color: #333; }
+        .btn-secondary:hover { background: #bdbdbd; }
+
+        .log-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .log-table th, .log-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        .log-table th {
+            background: #fafafa;
+            font-weight: 600;
+            color: #555;
+            font-size: 13px;
+        }
+        .log-table td { font-size: 13px; }
+        .log-table tr:hover { background: #f9f9f9; }
+
+        .status-cell { display: flex; align-items: center; gap: 8px; }
+        .status-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+        }
+        .status-dot.connected { background: #4CAF50; }
+        .status-dot.disconnected { background: #f44336; }
+        .status-dot.error { background: #ff9800; }
+
+        .error-message {
+            max-width: 300px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: #f44336;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        .actions { margin-top: 20px; display: flex; gap: 10px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="nav">
+            <a th:href="@{/}">홈</a>
+            <a th:href="@{/mapping}">매핑 설정</a>
+            <a th:href="@{/monitoring}">모니터링</a>
+            <a th:href="@{/monitoring/logs}">장애 로그</a>
+        </div>
+
+        <h1 th:text="${module.moduleName}">모듈명</h1>
+        <p style="color: #666; margin-bottom: 20px;">모듈 상세 모니터링</p>
+
+        <!-- 현재 상태 패널 -->
+        <div class="status-panel">
+            <div class="status-header">
+                <div class="module-title">
+                    <span class="status-indicator"
+                          th:classappend="${currentStatus.status?.toLowerCase() ?: 'unknown'}"></span>
+                    <span th:text="${module.moduleId}">moduleId</span>
+                </div>
+                <span class="status-badge"
+                      th:classappend="${currentStatus.status?.toLowerCase() ?: 'unknown'}"
+                      th:text="${currentStatus.status == 'CONNECTED' ? '연결됨' :
+                                (currentStatus.status == 'DISCONNECTED' ? '연결 끊김' :
+                                (currentStatus.status == 'ERROR' ? '오류' : '알 수 없음'))}">상태</span>
+            </div>
+
+            <div class="info-grid">
+                <div class="info-item">
+                    <div class="label">모듈 URL</div>
+                    <div class="value monospace" th:text="${module.moduleUrl}">http://...</div>
+                </div>
+                <div class="info-item">
+                    <div class="label">응답 시간</div>
+                    <div class="value" th:text="${currentStatus.responseTimeMs != null ? currentStatus.responseTimeMs + 'ms' : '-'}">-</div>
+                </div>
+                <div class="info-item">
+                    <div class="label">HTTP 상태 코드</div>
+                    <div class="value" th:text="${currentStatus.httpStatusCode ?: '-'}">-</div>
+                </div>
+                <div class="info-item">
+                    <div class="label">마지막 체크</div>
+                    <div class="value" th:text="${currentStatus.lastCheckDt != null ? #temporals.format(currentStatus.lastCheckDt, 'yyyy-MM-dd HH:mm:ss') : '-'}">-</div>
+                </div>
+                <div class="info-item" th:if="${currentStatus.errorMessage}">
+                    <div class="label">에러 메시지</div>
+                    <div class="value error" th:text="${currentStatus.errorMessage}">-</div>
+                </div>
+            </div>
+
+            <div class="actions">
+                <button class="btn btn-primary" onclick="checkStatus()">상태 체크</button>
+                <a th:href="@{/mapping/{id}(id=${module.moduleId})}" class="btn btn-secondary">매핑 설정</a>
+                <a th:href="@{/monitoring}" class="btn btn-secondary">목록으로</a>
+            </div>
+        </div>
+
+        <!-- 장애 로그 -->
+        <h2>장애 발생 이력</h2>
+        <table class="log-table" th:if="${!errorLogs.isEmpty()}">
+            <thead>
+                <tr>
+                    <th>발생 시간</th>
+                    <th>상태 변경</th>
+                    <th>응답 시간</th>
+                    <th>에러 메시지</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="log : ${errorLogs}">
+                    <td th:text="${#temporals.format(log.checkDt, 'yyyy-MM-dd HH:mm:ss')}">2024-01-01 12:00:00</td>
+                    <td>
+                        <div class="status-cell">
+                            <span class="status-dot" th:classappend="${log.prevStatus?.toLowerCase() ?: 'unknown'}"></span>
+                            <span th:text="${log.prevStatus ?: '?'}">CONNECTED</span>
+                            <span>→</span>
+                            <span class="status-dot" th:classappend="${log.status?.toLowerCase()}"></span>
+                            <span th:text="${log.status}">DISCONNECTED</span>
+                        </div>
+                    </td>
+                    <td th:text="${log.responseTimeMs != null ? log.responseTimeMs + 'ms' : '-'}">-</td>
+                    <td>
+                        <div class="error-message" th:text="${log.errorMessage ?: '-'}" th:title="${log.errorMessage}">-</div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+        <div class="empty-state" th:if="${errorLogs.isEmpty()}">
+            장애 발생 이력이 없습니다.
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        const contextPath = /*[[@{/}]]*/ '/';
+        const moduleId = /*[[${module.moduleId}]]*/ '';
+
+        function checkStatus() {
+            fetch(`${contextPath}api/monitoring/status/check/${moduleId}`, { method: 'POST' })
+                .then(response => response.json())
+                .then(result => {
+                    if (result.success) {
+                        location.reload();
+                    } else {
+                        alert('상태 체크 실패: ' + result.message);
+                    }
+                })
+                .catch(error => {
+                    alert('API 호출 실패: ' + error);
+                });
+        }
+    </script>
+</body>
+</html>

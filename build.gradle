@@ -1,0 +1,68 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '2.7.14'
+    id 'io.spring.dependency-management' version '1.0.15.RELEASE'
+}
+
+group = 'com.gims'
+version = '1.0.0'
+sourceCompatibility = '17'
+
+configurations {
+    compileOnly {
+        extendsFrom annotationProcessor
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+ext {
+    camelVersion = '3.20.6' // Spring Boot 2.7과 호환되는 버전
+}
+
+dependencies {
+    // Spring Boot Starters
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+
+    // Apache Camel with Spring Boot
+    implementation "org.apache.camel.springboot:camel-spring-boot-starter:${camelVersion}"
+
+    // Camel Components
+    implementation "org.apache.camel.springboot:camel-http-starter:${camelVersion}"
+    implementation "org.apache.camel.springboot:camel-jackson-starter:${camelVersion}"
+    implementation "org.apache.camel.springboot:camel-jdbc-starter:${camelVersion}"
+    implementation "org.apache.camel.springboot:camel-quartz-starter:${camelVersion}"
+    implementation "org.apache.camel.springboot:camel-jpa-starter:${camelVersion}"
+    implementation "org.apache.camel.springboot:camel-bean-starter:${camelVersion}"
+    implementation "org.apache.camel.springboot:camel-direct-starter:${camelVersion}"
+    implementation "org.apache.camel.springboot:camel-seda-starter:${camelVersion}"
+
+    // Camel Management & Monitoring
+    implementation "org.apache.camel.springboot:camel-management-starter:${camelVersion}"
+    implementation "org.apache.camel.springboot:camel-micrometer-starter:${camelVersion}"
+
+    // Database
+    // runtimeOnly 'com.h2database:h2' // H2 사용시 주석 해제
+    runtimeOnly 'org.postgresql:postgresql'
+    runtimeOnly 'com.oracle.database.jdbc:ojdbc11'
+
+    // Lombok
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+
+    // Utils
+    implementation 'org.apache.commons:commons-lang3:3.12.0'
+
+    // Test
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation "org.apache.camel:camel-test-spring-junit5:${camelVersion}"
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
