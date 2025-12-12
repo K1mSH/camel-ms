@@ -3,6 +3,8 @@ package com.gims.camel.controller;
 import com.gims.camel.dto.DbProcedureDto;
 import com.gims.camel.dto.ProcedureExecutionLogDto;
 import com.gims.camel.dto.ProcedureStatsDto;
+import com.gims.camel.entity.TestCounterEntity;
+import com.gims.camel.repository.TestCounterRepository;
 import com.gims.camel.route.ProcedureSchedulerRoute;
 import com.gims.camel.service.DbProcedureService;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +29,7 @@ public class ProcedureApiController {
 
     private final DbProcedureService procedureService;
     private final ProcedureSchedulerRoute procedureSchedulerRoute;
+    private final TestCounterRepository testCounterRepository;
 
     // ==================== 프로시저 CRUD ====================
 
@@ -364,6 +367,28 @@ public class ProcedureApiController {
             return ResponseEntity.ok(result);
         } catch (Exception e) {
             log.error("스케줄 갱신 실패", e);
+            result.put("success", false);
+            result.put("message", e.getMessage());
+            return ResponseEntity.status(500).body(result);
+        }
+    }
+
+    // ==================== 테스트용 카운터 조회 ====================
+
+    /**
+     * 테스트 카운터 현재 값 조회
+     */
+    @GetMapping("/test/counter")
+    public ResponseEntity<Map<String, Object>> getTestCounter() {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            List<TestCounterEntity> counters = testCounterRepository.findAll();
+            result.put("success", true);
+            result.put("data", counters);
+            result.put("timestamp", LocalDateTime.now());
+            return ResponseEntity.ok(result);
+        } catch (Exception e) {
+            log.error("테스트 카운터 조회 실패", e);
             result.put("success", false);
             result.put("message", e.getMessage());
             return ResponseEntity.status(500).body(result);

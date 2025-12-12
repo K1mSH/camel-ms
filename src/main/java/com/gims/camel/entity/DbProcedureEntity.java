@@ -35,7 +35,7 @@ public class DbProcedureEntity {
     /**
      * 실행할 SQL 쿼리 (INSERT, UPDATE, DELETE, SELECT 또는 프로시저 호출)
      */
-    @Lob
+    //@Lob
     @Column(name = "SQL_QUERY", nullable = false)
     private String sqlQuery;
 

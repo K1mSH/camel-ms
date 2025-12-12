@@ -188,10 +188,25 @@ public class DbProcedureService {
                     log.info("{} 실행 완료: {} 건 처리", queryType, affectedRows);
                     break;
                 case "CALL":
+                    // 저장 프로시저 호출
                     jdbcTemplate.execute(sql);
-                    log.info("프로시저 호출 완료");
+                    log.info("저장 프로시저 호출 완료");
+                    break;
+                case "BLOCK":
+                case "PLSQL":
+                case "PLPGSQL":
+                    // PL/SQL 또는 PL/pgSQL 익명 블록 실행
+                    // DO $$ ... $$ 형태 또는 DECLARE BEGIN END 블록 실행
+                    executeAnonymousBlock(sql);
+                    log.info("익명 블록(PL/SQL, PL/pgSQL) 실행 완료");
+                    break;
+                case "SCRIPT":
+                    // 여러 SQL 문을 순차적으로 실행 (세미콜론으로 구분)
+                    affectedRows = executeScript(sql);
+                    log.info("스크립트 실행 완료: 총 {} 건 처리", affectedRows);
                     break;
                 default:
+                    // 기본: 단순 실행
                     jdbcTemplate.execute(sql);
                     log.info("SQL 실행 완료");
             }
@@ -245,6 +260,68 @@ public class DbProcedureService {
         } finally {
             runningProcedures.remove(procedureId);
         }
+    }
+
+    /**
+     * PL/pgSQL 또는 PL/SQL 익명 블록 실행
+     * PostgreSQL: DO $$ DECLARE ... BEGIN ... END $$;
+     * Oracle: DECLARE ... BEGIN ... END;
+     */
+    private void executeAnonymousBlock(String sql) {
+        String trimmedSql = sql.trim();
+
+        // PostgreSQL DO 블록이 아니면 DO $$ ... $$ 로 감싸기
+        if (!trimmedSql.toUpperCase().startsWith("DO")) {
+            // DECLARE나 BEGIN으로 시작하면 DO 블록으로 감싸기
+            if (trimmedSql.toUpperCase().startsWith("DECLARE") ||
+                trimmedSql.toUpperCase().startsWith("BEGIN")) {
+                sql = "DO $$\n" + trimmedSql + "\n$$;";
+            }
+        }
+
+        log.debug("익명 블록 실행: \n{}", sql);
+        jdbcTemplate.execute(sql);
+    }
+
+    /**
+     * 여러 SQL 문을 순차적으로 실행 (스크립트 모드)
+     * 세미콜론으로 구분된 각 SQL을 개별 실행
+     */
+    private int executeScript(String sql) {
+        int totalAffected = 0;
+
+        // 세미콜론으로 분리하되, 문자열 내부의 세미콜론은 제외
+        String[] statements = splitSqlStatements(sql);
+
+        for (String statement : statements) {
+            String trimmed = statement.trim();
+            if (trimmed.isEmpty()) continue;
+
+            log.debug("스크립트 SQL 실행: {}", trimmed);
+
+            String upper = trimmed.toUpperCase();
+            if (upper.startsWith("SELECT")) {
+                jdbcTemplate.queryForList(trimmed);
+            } else if (upper.startsWith("INSERT") || upper.startsWith("UPDATE") || upper.startsWith("DELETE")) {
+                totalAffected += jdbcTemplate.update(trimmed);
+            } else {
+                jdbcTemplate.execute(trimmed);
+            }
+        }
+
+        return totalAffected;
+    }
+
+    /**
+     * SQL 문을 세미콜론으로 분리 (문자열 내부 세미콜론 제외)
+     */
+    private String[] splitSqlStatements(String sql) {
+        // 간단한 구현: $$ 블록 내부는 분리하지 않음
+        if (sql.contains("$$")) {
+            // PL/pgSQL 블록이 포함된 경우 단일 실행
+            return new String[] { sql };
+        }
+        return sql.split(";(?=(?:[^']*'[^']*')*[^']*$)");
     }
 
     /**
