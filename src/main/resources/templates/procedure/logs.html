@@ -3,107 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>프로시저 실행 로그 - DBSync Manager</title>
+    <title>실행 로그 - Camel Sync Manager</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f5f5f5; padding: 20px; }
-        .container { max-width: 1600px; margin: 0 auto; }
-        h1 { color: #333; margin-bottom: 20px; }
-        .nav { margin-bottom: 20px; }
-        .nav a { color: #2196F3; text-decoration: none; margin-right: 15px; }
-        .nav a:hover { text-decoration: underline; }
-        .nav a.active { font-weight: bold; color: #1976D2; }
-
-        .toolbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 20px;
-            padding: 15px;
-            background: white;
-            border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-        .toolbar-left { display: flex; gap: 10px; align-items: center; }
-        .toolbar-right { display: flex; gap: 10px; align-items: center; }
-
-        .log-table {
-            width: 100%;
-            border-collapse: collapse;
-            background: white;
-            border-radius: 8px;
-            overflow: hidden;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-        .log-table th, .log-table td {
-            padding: 12px 15px;
-            text-align: left;
-            border-bottom: 1px solid #eee;
-        }
-        .log-table th {
-            background: #f5f5f5;
-            font-weight: 600;
-            color: #333;
-        }
-        .log-table tr:hover { background: #fafafa; }
-
-        .status-badge {
-            padding: 4px 10px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 500;
-        }
-        .status-badge.success { background: #e8f5e9; color: #2e7d32; }
-        .status-badge.failed { background: #ffebee; color: #c62828; }
-        .status-badge.running { background: #fff3e0; color: #e65100; }
-
-        .exec-type-badge {
-            padding: 2px 8px;
-            border-radius: 4px;
-            font-size: 11px;
-        }
-        .exec-type-badge.scheduled { background: #e3f2fd; color: #1565c0; }
-        .exec-type-badge.manual { background: #f3e5f5; color: #7b1fa2; }
-
-        .btn {
-            padding: 8px 16px;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 13px;
-            text-decoration: none;
-            display: inline-block;
-        }
-        .btn-primary { background: #2196F3; color: white; }
-        .btn-primary:hover { background: #1976D2; }
-        .btn-secondary { background: #e0e0e0; color: #333; }
-        .btn-secondary:hover { background: #bdbdbd; }
-        .btn-sm { padding: 4px 10px; font-size: 12px; }
-
-        .pagination {
-            display: flex;
-            justify-content: center;
-            gap: 5px;
-            margin-top: 20px;
-        }
-        .pagination button {
-            padding: 8px 15px;
-            border: 1px solid #ddd;
-            background: white;
-            cursor: pointer;
-            border-radius: 4px;
-        }
-        .pagination button:hover { background: #f5f5f5; }
-        .pagination button.active { background: #2196F3; color: white; border-color: #2196F3; }
-        .pagination button:disabled { opacity: 0.5; cursor: not-allowed; }
-
-        .filter-group { display: flex; gap: 10px; align-items: center; }
-        .filter-group select {
-            padding: 8px 12px;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-        }
-
+        .sidebar { min-height: 100vh; background-color: #212529; }
+        .sidebar a { color: #adb5bd; }
+        .sidebar a:hover, .sidebar a.active { color: #fff; background-color: #495057; }
         .sql-cell {
             max-width: 300px;
             overflow: hidden;
@@ -117,393 +23,349 @@
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
-            color: #c62828;
             font-size: 12px;
-        }
-
-        .loading {
-            position: fixed;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(255,255,255,0.8);
-            display: none;
-            justify-content: center;
-            align-items: center;
-            z-index: 1000;
-        }
-        .loading.show { display: flex; }
-        .spinner {
-            width: 40px; height: 40px;
-            border: 3px solid #f3f3f3;
-            border-top: 3px solid #2196F3;
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-        }
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-
-        .empty-state {
-            text-align: center;
-            padding: 60px 20px;
-            color: #999;
-            background: white;
-            border-radius: 8px;
-        }
-
-        .modal {
-            display: none;
-            position: fixed;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(0,0,0,0.5);
-            z-index: 1001;
-            justify-content: center;
-            align-items: center;
-        }
-        .modal.show { display: flex; }
-        .modal-content {
-            background: white;
-            border-radius: 8px;
-            width: 90%;
-            max-width: 800px;
-            max-height: 80vh;
-            overflow-y: auto;
-        }
-        .modal-header {
-            padding: 20px;
-            border-bottom: 1px solid #eee;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .modal-header h2 { font-size: 18px; }
-        .modal-close {
-            background: none;
-            border: none;
-            font-size: 24px;
-            cursor: pointer;
-            color: #999;
-        }
-        .modal-body { padding: 20px; }
-        .detail-row {
-            margin-bottom: 15px;
-        }
-        .detail-row .label {
-            font-weight: 600;
-            color: #666;
-            margin-bottom: 5px;
-        }
-        .detail-row .value {
-            color: #333;
-        }
-        .detail-row pre {
-            background: #f5f5f5;
-            padding: 10px;
-            border-radius: 4px;
-            overflow-x: auto;
-            font-size: 12px;
-            max-height: 200px;
-            overflow-y: auto;
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <div class="nav">
-            <a th:href="@{/}">홈</a>
-            <a th:href="@{/mapping}">매핑 설정</a>
-            <a th:href="@{/monitoring}">모듈 모니터링</a>
-            <a th:href="@{/procedure}">프로시저 관리</a>
-            <a th:href="@{/procedure/logs}" class="active">실행 로그</a>
-        </div>
+<div class="container-fluid">
+    <div class="row">
+        <!-- 사이드바 -->
+        <nav class="col-md-2 d-none d-md-block sidebar py-3">
+            <div class="text-center mb-4">
+                <h5 class="text-white">Camel Sync Manager</h5>
+            </div>
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/procedure}"><i class="bi bi-play-circle me-2"></i>프로시저 관리</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/connection}"><i class="bi bi-database me-2"></i>DB 연결 관리</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" th:href="@{/procedure/logs}"><i class="bi bi-journal-text me-2"></i>실행 로그</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/monitoring}"><i class="bi bi-activity me-2"></i>모듈 모니터링</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/mapping}"><i class="bi bi-diagram-3 me-2"></i>테이블 매핑</a>
+                </li>
+            </ul>
+        </nav>
 
-        <h1>
-            프로시저 실행 로그
-            <span th:if="${procedure}" th:text="' - ' + ${procedure.procedureName}" style="font-size: 18px; color: #666;"></span>
-        </h1>
+        <!-- 메인 컨텐츠 -->
+        <main class="col-md-10 ms-sm-auto px-4 py-3">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2><i class="bi bi-journal-text me-2"></i>실행 로그</h2>
+                    <small th:if="${procedure}" th:text="${procedure.procedureName}" class="text-muted"></small>
+                </div>
+                <a th:href="@{/procedure}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i>목록으로
+                </a>
+            </div>
 
-        <div class="toolbar">
-            <div class="toolbar-left">
-                <a th:href="@{/procedure}" class="btn btn-secondary">목록으로</a>
-                <div class="filter-group">
-                    <select id="statusFilter" onchange="loadLogs()">
-                        <option value="">전체 상태</option>
-                        <option value="SUCCESS">성공</option>
-                        <option value="FAILED">실패</option>
-                        <option value="RUNNING">실행 중</option>
-                    </select>
-                    <select id="execTypeFilter" onchange="loadLogs()">
-                        <option value="">전체 타입</option>
-                        <option value="SCHEDULED">스케줄</option>
-                        <option value="MANUAL">수동</option>
-                    </select>
+            <!-- 필터 툴바 -->
+            <div class="card mb-4">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div class="d-flex gap-3">
+                        <select class="form-select form-select-sm" id="statusFilter" onchange="loadLogs()" style="width: 150px;">
+                            <option value="">전체 상태</option>
+                            <option value="SUCCESS">성공</option>
+                            <option value="FAILED">실패</option>
+                            <option value="RUNNING">실행 중</option>
+                        </select>
+                        <select class="form-select form-select-sm" id="execTypeFilter" onchange="loadLogs()" style="width: 150px;">
+                            <option value="">전체 타입</option>
+                            <option value="SCHEDULED">스케줄</option>
+                            <option value="MANUAL">수동</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary btn-sm" onclick="loadLogs()">
+                        <i class="bi bi-arrow-clockwise me-1"></i>새로고침
+                    </button>
                 </div>
             </div>
-            <div class="toolbar-right">
-                <button class="btn btn-primary" onclick="loadLogs()">새로고침</button>
+
+            <!-- 로그 테이블 -->
+            <div class="card">
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0" id="logTable">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>로그 ID</th>
+                                    <th>프로시저</th>
+                                    <th>상태</th>
+                                    <th>실행 타입</th>
+                                    <th>시작 시간</th>
+                                    <th>소요 시간</th>
+                                    <th>결과</th>
+                                    <th>에러 메시지</th>
+                                    <th>작업</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logTableBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
-        </div>
 
-        <table class="log-table" id="logTable">
-            <thead>
-                <tr>
-                    <th>로그 ID</th>
-                    <th>프로시저</th>
-                    <th>상태</th>
-                    <th>실행 타입</th>
-                    <th>시작 시간</th>
-                    <th>소요 시간</th>
-                    <th>결과</th>
-                    <th>에러 메시지</th>
-                    <th>작업</th>
-                </tr>
-            </thead>
-            <tbody id="logTableBody">
-            </tbody>
-        </table>
+            <div class="text-center py-5" id="emptyState" style="display: none;">
+                <i class="bi bi-journal display-1 text-muted"></i>
+                <h4 class="mt-3">실행 로그가 없습니다</h4>
+                <p class="text-muted">프로시저를 실행하면 로그가 기록됩니다.</p>
+            </div>
 
-        <div class="empty-state" id="emptyState" style="display: none;">
-            <h3>실행 로그가 없습니다</h3>
-            <p>프로시저를 실행하면 로그가 기록됩니다.</p>
-        </div>
-
-        <div class="pagination" id="pagination">
-        </div>
+            <!-- 페이지네이션 -->
+            <nav class="mt-4" id="paginationNav">
+                <ul class="pagination justify-content-center" id="pagination">
+                </ul>
+            </nav>
+        </main>
     </div>
+</div>
 
-    <!-- 상세 모달 -->
-    <div class="modal" id="detailModal">
+<!-- 상세 모달 -->
+<div class="modal fade" id="detailModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <div class="modal-header">
-                <h2>실행 로그 상세</h2>
-                <button class="modal-close" onclick="closeDetailModal()">&times;</button>
+                <h5 class="modal-title">실행 로그 상세</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body" id="detailContent">
             </div>
         </div>
     </div>
+</div>
 
-    <div class="loading" id="loading">
-        <div class="spinner"></div>
-    </div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script th:inline="javascript">
+    const contextPath = /*[[@{/}]]*/ '/';
+    const procedureId = /*[[${procedureId}]]*/ null;
+    let currentPage = 0;
+    const pageSize = 20;
+    let totalPages = 0;
+    let detailModal;
 
-    <script th:inline="javascript">
-        const contextPath = /*[[@{/}]]*/ '/';
-        const procedureId = /*[[${procedureId}]]*/ null;
-        let currentPage = 0;
-        const pageSize = 20;
-        let totalPages = 0;
+    document.addEventListener('DOMContentLoaded', function() {
+        detailModal = new bootstrap.Modal(document.getElementById('detailModal'));
+        loadLogs();
+    });
 
-        document.addEventListener('DOMContentLoaded', function() {
-            loadLogs();
-        });
+    function loadLogs() {
+        let url = procedureId
+            ? `${contextPath}api/procedure/logs/${procedureId}?page=${currentPage}&size=${pageSize}`
+            : `${contextPath}api/procedure/logs?page=${currentPage}&size=${pageSize}`;
 
-        function loadLogs() {
-            showLoading(true);
+        fetch(url)
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    renderLogs(result.data);
+                    totalPages = result.totalPages;
+                    renderPagination(result.totalPages, result.currentPage);
+                }
+            })
+            .catch(error => console.error('API 호출 실패:', error));
+    }
 
-            let url = procedureId
-                ? `${contextPath}api/procedure/logs/${procedureId}?page=${currentPage}&size=${pageSize}`
-                : `${contextPath}api/procedure/logs?page=${currentPage}&size=${pageSize}`;
+    function renderLogs(logs) {
+        const tbody = document.getElementById('logTableBody');
+        const table = document.getElementById('logTable');
+        const emptyState = document.getElementById('emptyState');
 
-            fetch(url)
-                .then(response => response.json())
-                .then(result => {
-                    if (result.success) {
-                        renderLogs(result.data);
-                        totalPages = result.totalPages;
-                        renderPagination(result.totalPages, result.currentPage);
-                    } else {
-                        console.error('로그 조회 실패:', result.message);
+        const statusFilter = document.getElementById('statusFilter').value;
+        const execTypeFilter = document.getElementById('execTypeFilter').value;
+
+        let filteredLogs = logs;
+        if (statusFilter) {
+            filteredLogs = filteredLogs.filter(log => log.execStatus === statusFilter);
+        }
+        if (execTypeFilter) {
+            filteredLogs = filteredLogs.filter(log => log.execType === execTypeFilter);
+        }
+
+        if (filteredLogs.length === 0) {
+            table.closest('.card').style.display = 'none';
+            emptyState.style.display = 'block';
+            return;
+        }
+
+        table.closest('.card').style.display = 'block';
+        emptyState.style.display = 'none';
+
+        tbody.innerHTML = filteredLogs.map(log => `
+            <tr>
+                <td>${log.logId}</td>
+                <td>
+                    <strong>${log.procedureName || log.procedureId}</strong>
+                    <div class="text-muted small">${log.procedureId}</div>
+                </td>
+                <td><span class="badge bg-${getStatusClass(log.execStatus)}">${getStatusText(log.execStatus)}</span></td>
+                <td><span class="badge bg-${log.execType === 'SCHEDULED' ? 'info' : 'secondary'}">${getExecTypeText(log.execType)}</span></td>
+                <td>${formatDateTime(log.execStartDt)}</td>
+                <td>${log.execDurationMs ? log.execDurationMs + 'ms' : '-'}</td>
+                <td>
+                    ${log.affectedRows !== null ? '<span class="text-success">' + log.affectedRows + '행 처리</span>' : ''}
+                    ${log.resultRows !== null ? '<span class="text-primary">' + log.resultRows + '행 조회</span>' : ''}
+                    ${log.affectedRows === null && log.resultRows === null ? '-' : ''}
+                </td>
+                <td class="error-cell text-danger" title="${escapeHtml(log.errorMessage || '')}">${log.errorMessage || '-'}</td>
+                <td>
+                    <button class="btn btn-sm btn-outline-secondary" onclick="showDetail(${log.logId})">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function renderPagination(total, current) {
+        const pagination = document.getElementById('pagination');
+        const paginationNav = document.getElementById('paginationNav');
+
+        if (total <= 1) {
+            paginationNav.style.display = 'none';
+            return;
+        }
+
+        paginationNav.style.display = 'block';
+        let html = '';
+        html += `<li class="page-item ${current === 0 ? 'disabled' : ''}">
+                    <a class="page-link" href="#" onclick="goToPage(${current - 1}); return false;">이전</a>
+                 </li>`;
+
+        const startPage = Math.max(0, current - 2);
+        const endPage = Math.min(total - 1, current + 2);
+
+        for (let i = startPage; i <= endPage; i++) {
+            html += `<li class="page-item ${i === current ? 'active' : ''}">
+                        <a class="page-link" href="#" onclick="goToPage(${i}); return false;">${i + 1}</a>
+                     </li>`;
+        }
+
+        html += `<li class="page-item ${current >= total - 1 ? 'disabled' : ''}">
+                    <a class="page-link" href="#" onclick="goToPage(${current + 1}); return false;">다음</a>
+                 </li>`;
+
+        pagination.innerHTML = html;
+    }
+
+    function goToPage(page) {
+        if (page < 0 || page >= totalPages) return;
+        currentPage = page;
+        loadLogs();
+    }
+
+    function showDetail(logId) {
+        fetch(`${contextPath}api/procedure/logs?page=0&size=1000`)
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    const log = result.data.find(l => l.logId === logId);
+                    if (log) {
+                        renderDetailModal(log);
+                        detailModal.show();
                     }
-                })
-                .catch(error => {
-                    console.error('API 호출 실패:', error);
-                })
-                .finally(() => showLoading(false));
-        }
+                }
+            });
+    }
 
-        function renderLogs(logs) {
-            const tbody = document.getElementById('logTableBody');
-            const table = document.getElementById('logTable');
-            const emptyState = document.getElementById('emptyState');
-
-            // 필터 적용
-            const statusFilter = document.getElementById('statusFilter').value;
-            const execTypeFilter = document.getElementById('execTypeFilter').value;
-
-            let filteredLogs = logs;
-            if (statusFilter) {
-                filteredLogs = filteredLogs.filter(log => log.execStatus === statusFilter);
-            }
-            if (execTypeFilter) {
-                filteredLogs = filteredLogs.filter(log => log.execType === execTypeFilter);
-            }
-
-            if (filteredLogs.length === 0) {
-                table.style.display = 'none';
-                emptyState.style.display = 'block';
-                return;
-            }
-
-            table.style.display = 'table';
-            emptyState.style.display = 'none';
-
-            tbody.innerHTML = filteredLogs.map(log => `
-                <tr>
-                    <td>${log.logId}</td>
-                    <td>
-                        <strong>${log.procedureName || log.procedureId}</strong>
-                        <div style="font-size: 11px; color: #999;">${log.procedureId}</div>
-                    </td>
-                    <td><span class="status-badge ${log.execStatus.toLowerCase()}">${getStatusText(log.execStatus)}</span></td>
-                    <td><span class="exec-type-badge ${log.execType.toLowerCase()}">${getExecTypeText(log.execType)}</span></td>
-                    <td>${formatDateTime(log.execStartDt)}</td>
-                    <td>${log.execDurationMs ? log.execDurationMs + 'ms' : '-'}</td>
-                    <td>
-                        ${log.affectedRows !== null ? '<span style="color:#4CAF50;">' + log.affectedRows + '행 처리</span>' : ''}
-                        ${log.resultRows !== null ? '<span style="color:#2196F3;">' + log.resultRows + '행 조회</span>' : ''}
-                        ${log.affectedRows === null && log.resultRows === null ? '-' : ''}
-                    </td>
-                    <td class="error-cell" title="${escapeHtml(log.errorMessage || '')}">${log.errorMessage || '-'}</td>
-                    <td>
-                        <button class="btn btn-sm btn-secondary" onclick="showDetail(${log.logId})">상세</button>
-                    </td>
-                </tr>
-            `).join('');
-        }
-
-        function renderPagination(total, current) {
-            const pagination = document.getElementById('pagination');
-
-            if (total <= 1) {
-                pagination.innerHTML = '';
-                return;
-            }
-
-            let html = '';
-            html += `<button onclick="goToPage(0)" ${current === 0 ? 'disabled' : ''}>처음</button>`;
-            html += `<button onclick="goToPage(${current - 1})" ${current === 0 ? 'disabled' : ''}>이전</button>`;
-
-            const startPage = Math.max(0, current - 2);
-            const endPage = Math.min(total - 1, current + 2);
-
-            for (let i = startPage; i <= endPage; i++) {
-                html += `<button onclick="goToPage(${i})" class="${i === current ? 'active' : ''}">${i + 1}</button>`;
-            }
-
-            html += `<button onclick="goToPage(${current + 1})" ${current >= total - 1 ? 'disabled' : ''}>다음</button>`;
-            html += `<button onclick="goToPage(${total - 1})" ${current >= total - 1 ? 'disabled' : ''}>마지막</button>`;
-
-            pagination.innerHTML = html;
-        }
-
-        function goToPage(page) {
-            if (page < 0 || page >= totalPages) return;
-            currentPage = page;
-            loadLogs();
-        }
-
-        function showDetail(logId) {
-            showLoading(true);
-            // 현재 로드된 로그에서 찾기 (추후 API로 개선 가능)
-            fetch(`${contextPath}api/procedure/logs?page=0&size=1000`)
-                .then(response => response.json())
-                .then(result => {
-                    if (result.success) {
-                        const log = result.data.find(l => l.logId === logId);
-                        if (log) {
-                            renderDetailModal(log);
-                            document.getElementById('detailModal').classList.add('show');
-                        }
-                    }
-                })
-                .finally(() => showLoading(false));
-        }
-
-        function renderDetailModal(log) {
-            const content = document.getElementById('detailContent');
-            content.innerHTML = `
-                <div class="detail-row">
-                    <div class="label">로그 ID</div>
-                    <div class="value">${log.logId}</div>
+    function renderDetailModal(log) {
+        const content = document.getElementById('detailContent');
+        content.innerHTML = `
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label class="form-label text-muted small">로그 ID</label>
+                    <div>${log.logId}</div>
                 </div>
-                <div class="detail-row">
-                    <div class="label">프로시저</div>
-                    <div class="value">${log.procedureName} (${log.procedureId})</div>
+                <div class="col-md-6">
+                    <label class="form-label text-muted small">프로시저</label>
+                    <div>${log.procedureName} <code class="small">(${log.procedureId})</code></div>
                 </div>
-                <div class="detail-row">
-                    <div class="label">실행 상태</div>
-                    <div class="value"><span class="status-badge ${log.execStatus.toLowerCase()}">${getStatusText(log.execStatus)}</span></div>
+            </div>
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label class="form-label text-muted small">실행 상태</label>
+                    <div><span class="badge bg-${getStatusClass(log.execStatus)}">${getStatusText(log.execStatus)}</span></div>
                 </div>
-                <div class="detail-row">
-                    <div class="label">실행 타입</div>
-                    <div class="value"><span class="exec-type-badge ${log.execType.toLowerCase()}">${getExecTypeText(log.execType)}</span> (실행자: ${log.executedBy || '-'})</div>
+                <div class="col-md-6">
+                    <label class="form-label text-muted small">실행 타입</label>
+                    <div><span class="badge bg-${log.execType === 'SCHEDULED' ? 'info' : 'secondary'}">${getExecTypeText(log.execType)}</span> (실행자: ${log.executedBy || '-'})</div>
                 </div>
-                <div class="detail-row">
-                    <div class="label">실행 시간</div>
-                    <div class="value">
-                        시작: ${formatDateTime(log.execStartDt)}<br>
-                        종료: ${formatDateTime(log.execEndDt)}<br>
-                        소요: ${log.execDurationMs ? log.execDurationMs + 'ms' : '-'}
-                    </div>
+            </div>
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <label class="form-label text-muted small">시작 시간</label>
+                    <div>${formatDateTime(log.execStartDt)}</div>
                 </div>
-                <div class="detail-row">
-                    <div class="label">결과</div>
-                    <div class="value">
-                        ${log.affectedRows !== null ? '처리된 행: ' + log.affectedRows + '건<br>' : ''}
-                        ${log.resultRows !== null ? '조회된 행: ' + log.resultRows + '건' : ''}
-                        ${log.affectedRows === null && log.resultRows === null ? '-' : ''}
-                    </div>
+                <div class="col-md-4">
+                    <label class="form-label text-muted small">종료 시간</label>
+                    <div>${formatDateTime(log.execEndDt)}</div>
                 </div>
-                <div class="detail-row">
-                    <div class="label">실행된 SQL</div>
-                    <pre>${escapeHtml(log.executedSql || '-')}</pre>
+                <div class="col-md-4">
+                    <label class="form-label text-muted small">소요 시간</label>
+                    <div>${log.execDurationMs ? log.execDurationMs + 'ms' : '-'}</div>
                 </div>
-                ${log.errorMessage ? `
-                <div class="detail-row">
-                    <div class="label">에러 메시지</div>
-                    <div class="value" style="color: #c62828;">${escapeHtml(log.errorMessage)}</div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label text-muted small">결과</label>
+                <div>
+                    ${log.affectedRows !== null ? '처리된 행: ' + log.affectedRows + '건 ' : ''}
+                    ${log.resultRows !== null ? '조회된 행: ' + log.resultRows + '건' : ''}
+                    ${log.affectedRows === null && log.resultRows === null ? '-' : ''}
                 </div>
-                ` : ''}
-                ${log.errorDetail ? `
-                <div class="detail-row">
-                    <div class="label">에러 상세</div>
-                    <pre style="color: #c62828; font-size: 11px;">${escapeHtml(log.errorDetail)}</pre>
-                </div>
-                ` : ''}
-            `;
-        }
+            </div>
+            <div class="mb-3">
+                <label class="form-label text-muted small">실행된 SQL</label>
+                <pre class="bg-light p-3 rounded small" style="max-height: 200px; overflow: auto;">${escapeHtml(log.executedSql || '-')}</pre>
+            </div>
+            ${log.errorMessage ? `
+            <div class="mb-3">
+                <label class="form-label text-muted small">에러 메시지</label>
+                <div class="text-danger">${escapeHtml(log.errorMessage)}</div>
+            </div>
+            ` : ''}
+            ${log.errorDetail ? `
+            <div class="mb-3">
+                <label class="form-label text-muted small">에러 상세</label>
+                <pre class="bg-light p-3 rounded small text-danger" style="max-height: 200px; overflow: auto;">${escapeHtml(log.errorDetail)}</pre>
+            </div>
+            ` : ''}
+        `;
+    }
 
-        function closeDetailModal() {
-            document.getElementById('detailModal').classList.remove('show');
-        }
+    function getStatusClass(status) {
+        const map = { 'SUCCESS': 'success', 'FAILED': 'danger', 'RUNNING': 'warning' };
+        return map[status] || 'secondary';
+    }
 
-        function getStatusText(status) {
-            const map = { 'SUCCESS': '성공', 'FAILED': '실패', 'RUNNING': '실행 중' };
-            return map[status] || status;
-        }
+    function getStatusText(status) {
+        const map = { 'SUCCESS': '성공', 'FAILED': '실패', 'RUNNING': '실행 중' };
+        return map[status] || status;
+    }
 
-        function getExecTypeText(type) {
-            const map = { 'SCHEDULED': '스케줄', 'MANUAL': '수동' };
-            return map[type] || type;
-        }
+    function getExecTypeText(type) {
+        const map = { 'SCHEDULED': '스케줄', 'MANUAL': '수동' };
+        return map[type] || type;
+    }
 
-        function formatDateTime(dateTimeStr) {
-            if (!dateTimeStr) return '-';
-            const dt = new Date(dateTimeStr);
-            return dt.toLocaleString('ko-KR');
-        }
+    function formatDateTime(dateTimeStr) {
+        if (!dateTimeStr) return '-';
+        const dt = new Date(dateTimeStr);
+        return dt.toLocaleString('ko-KR');
+    }
 
-        function escapeHtml(text) {
-            if (!text) return '';
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        }
-
-        function showLoading(show) {
-            document.getElementById('loading').classList.toggle('show', show);
-        }
-    </script>
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+</script>
 </body>
 </html>

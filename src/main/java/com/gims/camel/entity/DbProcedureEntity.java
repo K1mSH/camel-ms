@@ -104,6 +104,12 @@ public class DbProcedureEntity {
     private Integer execPriority = 10;
 
     /**
+     * 대상 DB 연결 ID (null이면 기본 DataSource 사용)
+     */
+    @Column(name = "CONNECTION_ID", length = 50)
+    private String connectionId;
+
+    /**
      * 실패 시 재시도 횟수
      */
     @Column(name = "RETRY_COUNT")

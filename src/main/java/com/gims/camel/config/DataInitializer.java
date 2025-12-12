@@ -1,15 +1,19 @@
 package com.gims.camel.config;
 
 import com.gims.camel.entity.ColumnMappingEntity;
+import com.gims.camel.entity.DbConnectionEntity;
 import com.gims.camel.entity.DbProcedureEntity;
 import com.gims.camel.entity.SyncModuleEntity;
 import com.gims.camel.entity.TestCounterEntity;
 import com.gims.camel.repository.ColumnMappingRepository;
+import com.gims.camel.repository.DbConnectionRepository;
 import com.gims.camel.repository.DbProcedureRepository;
 import com.gims.camel.repository.SyncModuleRepository;
 import com.gims.camel.repository.TestCounterRepository;
+import com.gims.camel.service.DynamicDataSourceService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
@@ -28,10 +32,30 @@ public class DataInitializer implements ApplicationRunner {
     private final ColumnMappingRepository columnMappingRepository;
     private final DbProcedureRepository procedureRepository;
     private final TestCounterRepository testCounterRepository;
+    private final DbConnectionRepository connectionRepository;
+    private final DynamicDataSourceService dynamicDataSourceService;
+
+    @Value("${spring.datasource.url:}")
+    private String datasourceUrl;
+
+    @Value("${spring.datasource.username:}")
+    private String datasourceUsername;
+
+    @Value("${spring.datasource.password:}")
+    private String datasourcePassword;
+
+    @Value("${spring.datasource.driverClassName:}")
+    private String datasourceDriverClassName;
 
     @Override
     public void run(ApplicationArguments args) throws Exception {
         log.info("초기 데이터 설정 시작");
+
+        // 1. 기본 DB 연결정보 초기화 (application.properties의 정보를 DB에 저장)
+        initializeDefaultConnection();
+
+        // 2. 기존 평문 비밀번호 암호화 마이그레이션
+        migrateExistingPasswords();
 
         // 기존 데이터가 없을 경우에만 샘플 데이터 추가
         if (moduleRepository.count() == 0) {
@@ -310,6 +334,163 @@ public class DataInitializer implements ApplicationRunner {
             log.info("테스트 프로시저 데이터 추가 완료: 5건 (PL/pgSQL 블록 포함)");
         } else {
             log.info("기존 프로시저 데이터 존재: {} 개", procedureRepository.count());
+        }
+    }
+
+    /**
+     * 기본 DB 연결정보 초기화 (application.properties 기반)
+     */
+    private void initializeDefaultConnection() {
+        // 이미 기본 연결이 있는지 확인
+        if (connectionRepository.findDefaultConnection().isPresent()) {
+            log.info("기본 DB 연결정보가 이미 존재합니다.");
+            return;
+        }
+
+        // application.properties에서 DB 정보 파싱
+        if (datasourceUrl == null || datasourceUrl.isEmpty()) {
+            log.warn("application.properties에 데이터소스 URL이 설정되지 않았습니다.");
+            return;
+        }
+
+        try {
+            DbConnectionEntity defaultConnection = parseJdbcUrlToEntity(
+                    datasourceUrl, datasourceUsername, datasourcePassword, datasourceDriverClassName);
+
+            if (defaultConnection != null) {
+                defaultConnection.setConnectionId("DEFAULT");
+                defaultConnection.setConnectionName("기본 DataSource (System)");
+                defaultConnection.setConnectionDesc("application.properties에서 자동 생성된 기본 연결");
+                defaultConnection.setIsDefault("Y");
+                defaultConnection.setUseYn("Y");
+                defaultConnection.setTestSuccessYn("Y");  // 이미 시스템이 사용 중이므로 성공으로 표시
+
+                connectionRepository.save(defaultConnection);
+                log.info("기본 DB 연결정보 초기화 완료: {}", defaultConnection.getConnectionId());
+            }
+        } catch (Exception e) {
+            log.error("기본 DB 연결정보 초기화 실패: {}", e.getMessage(), e);
+        }
+    }
+
+    /**
+     * JDBC URL을 파싱하여 DbConnectionEntity 생성
+     */
+    private DbConnectionEntity parseJdbcUrlToEntity(String jdbcUrl, String username, String password, String driverClassName) {
+        DbConnectionEntity.DbConnectionEntityBuilder builder = DbConnectionEntity.builder()
+                .username(username)
+                .password(password)  // 저장 시 암호화됨
+                .jdbcUrl(jdbcUrl)
+                .driverClassName(driverClassName);
+
+        // PostgreSQL: jdbc:postgresql://host:port/database
+        if (jdbcUrl.contains("postgresql")) {
+            builder.dbType("POSTGRESQL");
+            String[] parts = jdbcUrl.replace("jdbc:postgresql://", "").split("/");
+            if (parts.length >= 1) {
+                String[] hostPort = parts[0].split(":");
+                builder.host(hostPort[0]);
+                builder.port(hostPort.length > 1 ? Integer.parseInt(hostPort[1]) : 5432);
+            }
+            if (parts.length >= 2) {
+                builder.databaseName(parts[1].split("\\?")[0]);
+            }
+        }
+        // Oracle SID: jdbc:oracle:thin:@host:port:sid
+        else if (jdbcUrl.contains("oracle:thin:@") && !jdbcUrl.contains("//")) {
+            builder.dbType("ORACLE");
+            String connPart = jdbcUrl.replace("jdbc:oracle:thin:@", "");
+            String[] parts = connPart.split(":");
+            if (parts.length >= 3) {
+                builder.host(parts[0]);
+                builder.port(Integer.parseInt(parts[1]));
+                builder.databaseName(parts[2]);
+            }
+        }
+        // Oracle Service: jdbc:oracle:thin:@//host:port/service
+        else if (jdbcUrl.contains("oracle:thin:@//")) {
+            builder.dbType("ORACLE_SERVICE");
+            String connPart = jdbcUrl.replace("jdbc:oracle:thin:@//", "");
+            String[] parts = connPart.split("/");
+            if (parts.length >= 1) {
+                String[] hostPort = parts[0].split(":");
+                builder.host(hostPort[0]);
+                builder.port(hostPort.length > 1 ? Integer.parseInt(hostPort[1]) : 1521);
+            }
+            if (parts.length >= 2) {
+                builder.databaseName(parts[1]);
+            }
+        }
+        // MySQL: jdbc:mysql://host:port/database
+        else if (jdbcUrl.contains("mysql")) {
+            builder.dbType("MYSQL");
+            String connPart = jdbcUrl.replace("jdbc:mysql://", "").split("\\?")[0];
+            String[] parts = connPart.split("/");
+            if (parts.length >= 1) {
+                String[] hostPort = parts[0].split(":");
+                builder.host(hostPort[0]);
+                builder.port(hostPort.length > 1 ? Integer.parseInt(hostPort[1]) : 3306);
+            }
+            if (parts.length >= 2) {
+                builder.databaseName(parts[1]);
+            }
+        }
+        // MSSQL: jdbc:sqlserver://host:port;databaseName=database
+        else if (jdbcUrl.contains("sqlserver")) {
+            builder.dbType("MSSQL");
+            String connPart = jdbcUrl.replace("jdbc:sqlserver://", "");
+            String[] mainParts = connPart.split(";");
+            if (mainParts.length >= 1) {
+                String[] hostPort = mainParts[0].split(":");
+                builder.host(hostPort[0]);
+                builder.port(hostPort.length > 1 ? Integer.parseInt(hostPort[1]) : 1433);
+            }
+            for (String part : mainParts) {
+                if (part.toLowerCase().startsWith("databasename=")) {
+                    builder.databaseName(part.split("=")[1]);
+                }
+            }
+        }
+        // H2: jdbc:h2:tcp://host:port/database 또는 jdbc:h2:mem:database
+        else if (jdbcUrl.contains("h2:mem:")) {
+            builder.dbType("H2_MEM");
+            builder.host("localhost");
+            builder.port(0);
+            String dbName = jdbcUrl.replace("jdbc:h2:mem:", "").split(";")[0];
+            builder.databaseName(dbName);
+        }
+        else if (jdbcUrl.contains("h2:tcp://")) {
+            builder.dbType("H2");
+            String connPart = jdbcUrl.replace("jdbc:h2:tcp://", "");
+            String[] parts = connPart.split("/");
+            if (parts.length >= 1) {
+                String[] hostPort = parts[0].split(":");
+                builder.host(hostPort[0]);
+                builder.port(hostPort.length > 1 ? Integer.parseInt(hostPort[1]) : 9092);
+            }
+            if (parts.length >= 2) {
+                builder.databaseName(parts[1]);
+            }
+        }
+        else {
+            log.warn("지원하지 않는 JDBC URL 형식: {}", jdbcUrl);
+            return null;
+        }
+
+        return builder.build();
+    }
+
+    /**
+     * 기존 평문 비밀번호 암호화 마이그레이션
+     */
+    private void migrateExistingPasswords() {
+        try {
+            int migrated = dynamicDataSourceService.migratePasswordsToEncrypted();
+            if (migrated > 0) {
+                log.info("평문 비밀번호 암호화 마이그레이션 완료: {} 건", migrated);
+            }
+        } catch (Exception e) {
+            log.error("비밀번호 마이그레이션 실패: {}", e.getMessage(), e);
         }
     }
 }

@@ -31,6 +31,8 @@ public class DbProcedureDto {
     private String lastExecStatus;
     private String lastExecResult;
     private Integer execPriority;
+    private String connectionId;      // 대상 DB 연결 ID
+    private String connectionName;    // 연결 이름 (표시용)
     private Integer retryCount;
     private Integer consecutiveFailures;
     private LocalDateTime regDt;
@@ -53,6 +55,7 @@ public class DbProcedureDto {
                 .lastExecStatus(entity.getLastExecStatus())
                 .lastExecResult(entity.getLastExecResult())
                 .execPriority(entity.getExecPriority())
+                .connectionId(entity.getConnectionId())
                 .retryCount(entity.getRetryCount())
                 .consecutiveFailures(entity.getConsecutiveFailures())
                 .regDt(entity.getRegDt())
@@ -73,6 +76,7 @@ public class DbProcedureDto {
                 .managerEmail(this.managerEmail)
                 .timeoutSeconds(this.timeoutSeconds != null ? this.timeoutSeconds : 300)
                 .execPriority(this.execPriority != null ? this.execPriority : 10)
+                .connectionId(this.connectionId)
                 .retryCount(this.retryCount != null ? this.retryCount : 0)
                 .build();
     }

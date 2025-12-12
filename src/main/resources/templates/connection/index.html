@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DB 연결 관리 - Camel Sync Manager</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        .sidebar { min-height: 100vh; background-color: #212529; }
+        .sidebar a { color: #adb5bd; }
+        .sidebar a:hover, .sidebar a.active { color: #fff; background-color: #495057; }
+        .status-badge { font-size: 0.75rem; }
+        .test-success { color: #198754; }
+        .test-failed { color: #dc3545; }
+        .connection-card { transition: all 0.2s; }
+        .connection-card:hover { box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15); }
+        .db-type-icon { font-size: 1.5rem; }
+    </style>
+</head>
+<body>
+<div class="container-fluid">
+    <div class="row">
+        <!-- 사이드바 -->
+        <nav class="col-md-2 d-none d-md-block sidebar py-3">
+            <div class="text-center mb-4">
+                <h5 class="text-white">Camel Sync Manager</h5>
+            </div>
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/procedure}"><i class="bi bi-play-circle me-2"></i>프로시저 관리</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" th:href="@{/connection}"><i class="bi bi-database me-2"></i>DB 연결 관리</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/procedure/logs}"><i class="bi bi-journal-text me-2"></i>실행 로그</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/monitoring}"><i class="bi bi-activity me-2"></i>모듈 모니터링</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/mapping}"><i class="bi bi-diagram-3 me-2"></i>테이블 매핑</a>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- 메인 컨텐츠 -->
+        <main class="col-md-10 ms-sm-auto px-4 py-3">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="bi bi-database me-2"></i>DB 연결 관리</h2>
+                <button class="btn btn-primary" onclick="openCreateModal()">
+                    <i class="bi bi-plus-lg me-1"></i>새 연결 추가
+                </button>
+            </div>
+
+            <!-- 요약 카드 -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="card bg-primary text-white">
+                        <div class="card-body">
+                            <h6 class="card-title">전체 연결</h6>
+                            <h3 id="totalCount">0</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-success text-white">
+                        <div class="card-body">
+                            <h6 class="card-title">활성 연결</h6>
+                            <h3 id="activeCount">0</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-info text-white">
+                        <div class="card-body">
+                            <h6 class="card-title">테스트 성공</h6>
+                            <h3 id="testedCount">0</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-warning text-white">
+                        <div class="card-body">
+                            <h6 class="card-title">캐시된 DataSource</h6>
+                            <h3 id="cachedCount">0</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 연결 목록 -->
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-list me-2"></i>연결 목록</span>
+                    <button class="btn btn-sm btn-outline-secondary" onclick="loadConnections()">
+                        <i class="bi bi-arrow-clockwise"></i>
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>연결 ID</th>
+                                    <th>연결명</th>
+                                    <th>DB 유형</th>
+                                    <th>호스트</th>
+                                    <th>데이터베이스</th>
+                                    <th>상태</th>
+                                    <th>테스트</th>
+                                    <th>작업</th>
+                                </tr>
+                            </thead>
+                            <tbody id="connectionTableBody">
+                                <tr>
+                                    <td colspan="8" class="text-center">로딩 중...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- 연결 생성/수정 모달 -->
+<div class="modal fade" id="connectionModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">새 DB 연결 추가</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="connectionForm">
+                    <input type="hidden" id="editMode" value="create">
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">연결 ID *</label>
+                            <input type="text" class="form-control" id="connectionId" required
+                                   placeholder="ORACLE_MAIN, PG_BACKUP 등">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">연결명 *</label>
+                            <input type="text" class="form-control" id="connectionName" required
+                                   placeholder="운영 Oracle DB">
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">DB 유형 *</label>
+                            <select class="form-select" id="dbType" required onchange="onDbTypeChange()">
+                                <option value="">선택하세요</option>
+                                <option value="POSTGRESQL">PostgreSQL</option>
+                                <option value="ORACLE">Oracle (SID)</option>
+                                <option value="ORACLE_SERVICE">Oracle (Service Name)</option>
+                                <option value="MYSQL">MySQL</option>
+                                <option value="MSSQL">MS SQL Server</option>
+                                <option value="H2">H2 Database</option>
+                                <option value="H2_MEM">H2 In-Memory</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">설명</label>
+                            <input type="text" class="form-control" id="connectionDesc"
+                                   placeholder="연결에 대한 설명">
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-8">
+                            <label class="form-label">호스트 *</label>
+                            <input type="text" class="form-control" id="host" required
+                                   placeholder="localhost 또는 192.168.1.100">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">포트 *</label>
+                            <input type="number" class="form-control" id="port" required
+                                   placeholder="5432">
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">데이터베이스명 *</label>
+                            <input type="text" class="form-control" id="databaseName" required
+                                   placeholder="mydb">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">스키마 (옵션)</label>
+                            <input type="text" class="form-control" id="schemaName"
+                                   placeholder="public">
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">사용자명 *</label>
+                            <input type="text" class="form-control" id="username" required
+                                   placeholder="admin">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">비밀번호 *</label>
+                            <input type="password" class="form-control" id="password" required
+                                   placeholder="********">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">JDBC URL (자동생성, 필요시 직접 입력)</label>
+                        <input type="text" class="form-control" id="jdbcUrl"
+                               placeholder="jdbc:postgresql://localhost:5432/mydb">
+                        <small class="text-muted">비워두면 DB 유형에 따라 자동 생성됩니다.</small>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-3">
+                            <label class="form-label">최소 풀 크기</label>
+                            <input type="number" class="form-control" id="minPoolSize" value="1" min="1">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">최대 풀 크기</label>
+                            <input type="number" class="form-control" id="maxPoolSize" value="5" min="1">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">연결 타임아웃(초)</label>
+                            <input type="number" class="form-control" id="connectionTimeout" value="30" min="5">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">유휴 타임아웃(초)</label>
+                            <input type="number" class="form-control" id="idleTimeout" value="600" min="60">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="useYn" checked>
+                            <label class="form-check-label" for="useYn">활성화</label>
+                        </div>
+                    </div>
+
+                    <!-- 테스트 결과 -->
+                    <div id="testResultArea" class="alert d-none mb-3">
+                        <strong id="testResultTitle"></strong>
+                        <span id="testResultMessage"></span>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-info" onclick="testConnectionBeforeSave()">
+                    <i class="bi bi-plug me-1"></i>연결 테스트
+                </button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">취소</button>
+                <button type="button" class="btn btn-primary" onclick="saveConnection()">
+                    <i class="bi bi-check-lg me-1"></i>저장
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script th:inline="javascript">
+    const contextPath = /*[[@{/}]]*/ '/camel-manager/';
+    let connectionModal;
+
+    document.addEventListener('DOMContentLoaded', function() {
+        connectionModal = new bootstrap.Modal(document.getElementById('connectionModal'));
+        loadConnections();
+        loadCachedCount();
+    });
+
+    // 연결 목록 로드
+    function loadConnections() {
+        fetch(contextPath + 'api/connection/list')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    renderConnections(data.data);
+                    updateSummary(data.data);
+                }
+            })
+            .catch(error => console.error('Error:', error));
+    }
+
+    // 캐시된 DataSource 개수 로드
+    function loadCachedCount() {
+        fetch(contextPath + 'api/connection/cached')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById('cachedCount').textContent = data.count;
+                }
+            })
+            .catch(error => console.error('Error:', error));
+    }
+
+    // 연결 목록 렌더링
+    function renderConnections(connections) {
+        const tbody = document.getElementById('connectionTableBody');
+
+        if (!connections || connections.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted">등록된 연결이 없습니다.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = connections.map(conn => `
+            <tr class="connection-card">
+                <td><code>${conn.connectionId}</code></td>
+                <td>${conn.connectionName}</td>
+                <td><span class="badge bg-secondary">${conn.dbType}</span></td>
+                <td>${conn.host}:${conn.port}</td>
+                <td>${conn.databaseName}${conn.schemaName ? '.' + conn.schemaName : ''}</td>
+                <td>
+                    <span class="badge ${conn.useYn === 'Y' ? 'bg-success' : 'bg-secondary'}">
+                        ${conn.useYn === 'Y' ? '활성' : '비활성'}
+                    </span>
+                </td>
+                <td>
+                    ${conn.testSuccessYn === 'Y'
+                        ? '<i class="bi bi-check-circle-fill test-success"></i>'
+                        : conn.testSuccessYn === 'N'
+                            ? '<i class="bi bi-x-circle-fill test-failed"></i>'
+                            : '<i class="bi bi-question-circle text-muted"></i>'}
+                </td>
+                <td>
+                    <button class="btn btn-sm btn-outline-primary me-1" onclick="openEditModal('${conn.connectionId}')" title="수정">
+                        <i class="bi bi-pencil"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-info me-1" onclick="testConnection('${conn.connectionId}')" title="테스트">
+                        <i class="bi bi-plug"></i>
+                    </button>
+                    ${conn.isDefault !== 'Y' ? `
+                    <button class="btn btn-sm btn-outline-warning me-1" onclick="setDefaultConnection('${conn.connectionId}')" title="기본 연결로 설정">
+                        <i class="bi bi-star"></i>
+                    </button>
+                    ` : `
+                    <button class="btn btn-sm btn-warning me-1" disabled title="현재 기본 연결">
+                        <i class="bi bi-star-fill"></i>
+                    </button>
+                    `}
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteConnection('${conn.connectionId}')" title="삭제" ${conn.isDefault === 'Y' ? 'disabled' : ''}>
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    // 요약 업데이트
+    function updateSummary(connections) {
+        const total = connections.length;
+        const active = connections.filter(c => c.useYn === 'Y').length;
+        const tested = connections.filter(c => c.testSuccessYn === 'Y').length;
+
+        document.getElementById('totalCount').textContent = total;
+        document.getElementById('activeCount').textContent = active;
+        document.getElementById('testedCount').textContent = tested;
+    }
+
+    // 새 연결 모달 열기
+    function openCreateModal() {
+        document.getElementById('editMode').value = 'create';
+        document.getElementById('modalTitle').textContent = '새 DB 연결 추가';
+        document.getElementById('connectionForm').reset();
+        document.getElementById('connectionId').disabled = false;
+        document.getElementById('useYn').checked = true;
+        hideTestResult();
+        connectionModal.show();
+    }
+
+    // 수정 모달 열기
+    function openEditModal(connectionId) {
+        fetch(contextPath + 'api/connection/' + connectionId)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const conn = data.data;
+                    document.getElementById('editMode').value = 'edit';
+                    document.getElementById('modalTitle').textContent = 'DB 연결 수정';
+                    document.getElementById('connectionId').value = conn.connectionId;
+                    document.getElementById('connectionId').disabled = true;
+                    document.getElementById('connectionName').value = conn.connectionName;
+                    document.getElementById('connectionDesc').value = conn.connectionDesc || '';
+                    document.getElementById('dbType').value = conn.dbType;
+                    document.getElementById('host').value = conn.host;
+                    document.getElementById('port').value = conn.port;
+                    document.getElementById('databaseName').value = conn.databaseName;
+                    document.getElementById('schemaName').value = conn.schemaName || '';
+                    document.getElementById('username').value = conn.username;
+                    document.getElementById('password').value = '';
+                    document.getElementById('password').placeholder = '변경시에만 입력';
+                    document.getElementById('jdbcUrl').value = conn.jdbcUrl || '';
+                    document.getElementById('minPoolSize').value = conn.minPoolSize || 1;
+                    document.getElementById('maxPoolSize').value = conn.maxPoolSize || 5;
+                    document.getElementById('connectionTimeout').value = conn.connectionTimeout || 30;
+                    document.getElementById('idleTimeout').value = conn.idleTimeout || 600;
+                    document.getElementById('useYn').checked = conn.useYn === 'Y';
+                    hideTestResult();
+                    connectionModal.show();
+                }
+            })
+            .catch(error => console.error('Error:', error));
+    }
+
+    // DB 유형 변경시 기본 포트 설정
+    function onDbTypeChange() {
+        const dbType = document.getElementById('dbType').value;
+        const portInput = document.getElementById('port');
+
+        const defaultPorts = {
+            'POSTGRESQL': 5432,
+            'ORACLE': 1521,
+            'ORACLE_SERVICE': 1521,
+            'MYSQL': 3306,
+            'MSSQL': 1433,
+            'H2': 9092,
+            'H2_MEM': 0
+        };
+
+        if (defaultPorts[dbType]) {
+            portInput.value = defaultPorts[dbType];
+        }
+    }
+
+    // 연결 저장
+    function saveConnection() {
+        const password = document.getElementById('password').value;
+        const editMode = document.getElementById('editMode').value;
+
+        if (editMode === 'create' && !password) {
+            alert('비밀번호를 입력해주세요.');
+            return;
+        }
+
+        const data = {
+            connectionId: document.getElementById('connectionId').value,
+            connectionName: document.getElementById('connectionName').value,
+            connectionDesc: document.getElementById('connectionDesc').value,
+            dbType: document.getElementById('dbType').value,
+            host: document.getElementById('host').value,
+            port: parseInt(document.getElementById('port').value),
+            databaseName: document.getElementById('databaseName').value,
+            schemaName: document.getElementById('schemaName').value,
+            username: document.getElementById('username').value,
+            password: password || '********',
+            jdbcUrl: document.getElementById('jdbcUrl').value,
+            minPoolSize: parseInt(document.getElementById('minPoolSize').value),
+            maxPoolSize: parseInt(document.getElementById('maxPoolSize').value),
+            connectionTimeout: parseInt(document.getElementById('connectionTimeout').value),
+            idleTimeout: parseInt(document.getElementById('idleTimeout').value),
+            useYn: document.getElementById('useYn').checked ? 'Y' : 'N'
+        };
+
+        fetch(contextPath + 'api/connection/save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('저장되었습니다.');
+                connectionModal.hide();
+                loadConnections();
+            } else {
+                alert('저장 실패: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('저장 중 오류가 발생했습니다.');
+        });
+    }
+
+    // 저장 전 연결 테스트
+    function testConnectionBeforeSave() {
+        const data = {
+            connectionId: document.getElementById('connectionId').value || 'TEST',
+            connectionName: document.getElementById('connectionName').value,
+            dbType: document.getElementById('dbType').value,
+            host: document.getElementById('host').value,
+            port: parseInt(document.getElementById('port').value),
+            databaseName: document.getElementById('databaseName').value,
+            schemaName: document.getElementById('schemaName').value,
+            username: document.getElementById('username').value,
+            password: document.getElementById('password').value,
+            jdbcUrl: document.getElementById('jdbcUrl').value
+        };
+
+        if (!data.dbType || !data.host || !data.databaseName || !data.username || !data.password) {
+            alert('필수 항목을 입력해주세요.');
+            return;
+        }
+
+        showTestResult('info', '테스트 중...', '연결을 시도하고 있습니다.');
+
+        fetch(contextPath + 'api/connection/test', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.testSuccess) {
+                showTestResult('success', '연결 성공!', data.message);
+            } else {
+                showTestResult('danger', '연결 실패', data.message);
+            }
+        })
+        .catch(error => {
+            showTestResult('danger', '오류', error.message);
+        });
+    }
+
+    // 저장된 연결 테스트
+    function testConnection(connectionId) {
+        fetch(contextPath + 'api/connection/' + connectionId + '/test', {
+            method: 'POST'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.testSuccess) {
+                alert('연결 성공!');
+            } else {
+                alert('연결 실패: ' + data.message);
+            }
+            loadConnections();
+        })
+        .catch(error => {
+            alert('테스트 중 오류: ' + error.message);
+        });
+    }
+
+    // 연결 삭제
+    function deleteConnection(connectionId) {
+        if (!confirm(`연결 "${connectionId}"을(를) 삭제하시겠습니까?`)) return;
+
+        fetch(contextPath + 'api/connection/' + connectionId, {
+            method: 'DELETE'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('삭제되었습니다.');
+                loadConnections();
+            } else {
+                alert('삭제 실패: ' + data.message);
+            }
+        })
+        .catch(error => {
+            alert('삭제 중 오류: ' + error.message);
+        });
+    }
+
+    // 테스트 결과 표시
+    function showTestResult(type, title, message) {
+        const area = document.getElementById('testResultArea');
+        area.className = 'alert alert-' + type + ' mb-3';
+        document.getElementById('testResultTitle').textContent = title + ' ';
+        document.getElementById('testResultMessage').textContent = message;
+    }
+
+    // 테스트 결과 숨기기
+    function hideTestResult() {
+        const area = document.getElementById('testResultArea');
+        area.className = 'alert d-none mb-3';
+    }
+
+    // 기본 연결로 설정
+    function setDefaultConnection(connectionId) {
+        if (!confirm(`연결 "${connectionId}"을(를) 기본 연결로 설정하시겠습니까?`)) return;
+
+        fetch(contextPath + 'api/connection/' + connectionId + '/set-default', {
+            method: 'POST'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('기본 연결로 설정되었습니다.');
+                loadConnections();
+            } else {
+                alert('설정 실패: ' + data.message);
+            }
+        })
+        .catch(error => {
+            alert('설정 중 오류: ' + error.message);
+        });
+    }
+
+    // 비밀번호 마이그레이션
+    function migratePasswords() {
+        if (!confirm('기존 평문 비밀번호를 암호화하시겠습니까?')) return;
+
+        fetch(contextPath + 'api/connection/migrate-passwords', {
+            method: 'POST'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(data.message);
+            } else {
+                alert('마이그레이션 실패: ' + data.message);
+            }
+        })
+        .catch(error => {
+            alert('마이그레이션 중 오류: ' + error.message);
+        });
+    }
+</script>
+</body>
+</html>

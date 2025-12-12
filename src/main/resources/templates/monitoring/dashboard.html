@@ -3,372 +3,257 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>모듈 모니터링 - DBSync Manager</title>
+    <title>모듈 모니터링 - Camel Sync Manager</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f5f5f5; padding: 20px; }
-        .container { max-width: 1400px; margin: 0 auto; }
-        h1 { color: #333; margin-bottom: 20px; }
-        .nav { margin-bottom: 20px; }
-        .nav a { color: #2196F3; text-decoration: none; margin-right: 15px; }
-        .nav a:hover { text-decoration: underline; }
-
-        .summary-cards {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 15px;
-            margin-bottom: 30px;
-        }
-        .summary-card {
-            background: white;
-            border-radius: 8px;
-            padding: 20px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-            text-align: center;
-        }
-        .summary-card .number { font-size: 36px; font-weight: bold; }
-        .summary-card .label { color: #666; margin-top: 5px; }
-        .summary-card.total .number { color: #2196F3; }
-        .summary-card.connected .number { color: #4CAF50; }
-        .summary-card.disconnected .number { color: #f44336; }
-        .summary-card.error .number { color: #ff9800; }
-
-        .module-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
-            gap: 20px;
-        }
-        .module-card {
-            background: white;
-            border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-            overflow: hidden;
-        }
-        .module-header {
-            padding: 15px 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 1px solid #eee;
-        }
-        .module-name { font-weight: 600; font-size: 16px; }
-        .status-badge {
-            padding: 4px 12px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 500;
-        }
-        .status-badge.connected { background: #e8f5e9; color: #2e7d32; }
-        .status-badge.disconnected { background: #ffebee; color: #c62828; }
-        .status-badge.error { background: #fff3e0; color: #e65100; }
-        .status-badge.unknown { background: #f5f5f5; color: #757575; }
-
-        .module-body { padding: 20px; }
-        .module-info { margin-bottom: 15px; }
-        .module-info .label { color: #999; font-size: 12px; }
-        .module-info .value { color: #333; font-size: 14px; margin-top: 2px; }
-        .module-info.url .value {
-            font-family: monospace;
-            word-break: break-all;
-            font-size: 12px;
-        }
-
-        .module-stats {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            padding-top: 15px;
-            border-top: 1px solid #eee;
-        }
-        .stat-item { text-align: center; }
-        .stat-item .stat-value { font-size: 18px; font-weight: 600; color: #333; }
-        .stat-item .stat-label { font-size: 11px; color: #999; }
-
-        .module-actions {
-            padding: 15px 20px;
-            background: #fafafa;
-            display: flex;
-            gap: 10px;
-        }
-        .btn {
-            padding: 8px 16px;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 13px;
-            text-decoration: none;
-            display: inline-block;
-        }
-        .btn-primary { background: #2196F3; color: white; }
-        .btn-primary:hover { background: #1976D2; }
-        .btn-secondary { background: #e0e0e0; color: #333; }
-        .btn-secondary:hover { background: #bdbdbd; }
-        .btn-success { background: #4CAF50; color: white; }
-        .btn-success:hover { background: #388E3C; }
-
-        .refresh-bar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 20px;
-            padding: 10px 15px;
-            background: white;
-            border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-        .last-update { color: #666; font-size: 13px; }
-        .auto-refresh {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        .auto-refresh label { font-size: 13px; color: #666; }
-
-        .loading {
-            position: fixed;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(255,255,255,0.8);
-            display: none;
-            justify-content: center;
-            align-items: center;
-            z-index: 1000;
-        }
-        .loading.show { display: flex; }
-        .spinner {
-            width: 40px; height: 40px;
-            border: 3px solid #f3f3f3;
-            border-top: 3px solid #2196F3;
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-        }
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
+        .sidebar { min-height: 100vh; background-color: #212529; }
+        .sidebar a { color: #adb5bd; }
+        .sidebar a:hover, .sidebar a.active { color: #fff; background-color: #495057; }
+        .module-card { transition: all 0.2s; }
+        .module-card:hover { box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15); }
     </style>
 </head>
 <body>
-    <div class="container">
-        <div class="nav">
-            <a th:href="@{/}">홈</a>
-            <a th:href="@{/mapping}">매핑 설정</a>
-            <a th:href="@{/monitoring}" class="active">모듈 모니터링</a>
-            <a th:href="@{/procedure}">프로시저 관리</a>
-            <a th:href="@{/monitoring/logs}">장애 로그</a>
-        </div>
+<div class="container-fluid">
+    <div class="row">
+        <!-- 사이드바 -->
+        <nav class="col-md-2 d-none d-md-block sidebar py-3">
+            <div class="text-center mb-4">
+                <h5 class="text-white">Camel Sync Manager</h5>
+            </div>
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/procedure}"><i class="bi bi-play-circle me-2"></i>프로시저 관리</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/connection}"><i class="bi bi-database me-2"></i>DB 연결 관리</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/procedure/logs}"><i class="bi bi-journal-text me-2"></i>실행 로그</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" th:href="@{/monitoring}"><i class="bi bi-activity me-2"></i>모듈 모니터링</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/monitoring/logs}"><i class="bi bi-exclamation-triangle me-2"></i>장애 로그</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/mapping}"><i class="bi bi-diagram-3 me-2"></i>테이블 매핑</a>
+                </li>
+            </ul>
+        </nav>
 
-        <h1>모듈 모니터링 대시보드</h1>
+        <!-- 메인 컨텐츠 -->
+        <main class="col-md-10 ms-sm-auto px-4 py-3">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="bi bi-activity me-2"></i>모듈 모니터링 대시보드</h2>
+                <button class="btn btn-primary" onclick="refreshStatus()">
+                    <i class="bi bi-arrow-clockwise me-1"></i>지금 새로고침
+                </button>
+            </div>
 
-        <!-- 요약 카드 -->
-        <div class="summary-cards">
-            <div class="summary-card total">
-                <div class="number" id="totalCount">0</div>
-                <div class="label">전체 모듈</div>
+            <!-- 요약 카드 -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="card bg-primary text-white">
+                        <div class="card-body text-center">
+                            <h6 class="card-title">전체 모듈</h6>
+                            <h3 id="totalCount">0</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-success text-white">
+                        <div class="card-body text-center">
+                            <h6 class="card-title">연결됨</h6>
+                            <h3 id="connectedCount">0</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-danger text-white">
+                        <div class="card-body text-center">
+                            <h6 class="card-title">연결 끊김</h6>
+                            <h3 id="disconnectedCount">0</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-warning text-white">
+                        <div class="card-body text-center">
+                            <h6 class="card-title">오류</h6>
+                            <h3 id="errorCount">0</h3>
+                        </div>
+                    </div>
+                </div>
             </div>
-            <div class="summary-card connected">
-                <div class="number" id="connectedCount">0</div>
-                <div class="label">연결됨</div>
-            </div>
-            <div class="summary-card disconnected">
-                <div class="number" id="disconnectedCount">0</div>
-                <div class="label">연결 끊김</div>
-            </div>
-            <div class="summary-card error">
-                <div class="number" id="errorCount">0</div>
-                <div class="label">오류</div>
-            </div>
-        </div>
 
-        <!-- 새로고침 바 -->
-        <div class="refresh-bar">
-            <div class="last-update">
-                마지막 업데이트: <span id="lastUpdate">-</span>
+            <!-- 새로고침 바 -->
+            <div class="card mb-4">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <small class="text-muted">마지막 업데이트: <span id="lastUpdate">-</span></small>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="autoRefresh" checked>
+                        <label class="form-check-label" for="autoRefresh">자동 새로고침 (30초)</label>
+                    </div>
+                </div>
             </div>
-            <div class="auto-refresh">
-                <label>
-                    <input type="checkbox" id="autoRefresh" checked> 자동 새로고침 (30초)
-                </label>
-                <button class="btn btn-primary" onclick="refreshStatus()">지금 새로고침</button>
-            </div>
-        </div>
 
-        <!-- 모듈 카드 그리드 -->
-        <div class="module-grid" id="moduleGrid">
-            <!-- 동적으로 생성 -->
-        </div>
+            <!-- 모듈 카드 그리드 -->
+            <div class="row row-cols-1 row-cols-lg-2 g-4" id="moduleGrid">
+                <!-- 동적으로 생성 -->
+            </div>
+        </main>
     </div>
+</div>
 
-    <div class="loading" id="loading">
-        <div class="spinner"></div>
-    </div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script th:inline="javascript">
+    let autoRefreshInterval = null;
+    const contextPath = /*[[@{/}]]*/ '/';
+    const initialModules = /*[[${modules}]]*/ [];
 
-    <script th:inline="javascript">
-        let autoRefreshInterval = null;
+    document.addEventListener('DOMContentLoaded', function() {
+        refreshStatus();
+        setupAutoRefresh();
+    });
 
-        // Context Path
-        const contextPath = /*[[@{/}]]*/ '/';
-
-        // 초기 데이터
-        const initialModules = /*[[${modules}]]*/ [];
-
-        document.addEventListener('DOMContentLoaded', function() {
-            refreshStatus();
-            setupAutoRefresh();
-        });
-
-        function setupAutoRefresh() {
-            const checkbox = document.getElementById('autoRefresh');
-            checkbox.addEventListener('change', function() {
-                if (this.checked) {
-                    startAutoRefresh();
-                } else {
-                    stopAutoRefresh();
-                }
-            });
-            startAutoRefresh();
-        }
-
-        function startAutoRefresh() {
-            if (autoRefreshInterval) clearInterval(autoRefreshInterval);
-            autoRefreshInterval = setInterval(refreshStatus, 30000);
-        }
-
-        function stopAutoRefresh() {
-            if (autoRefreshInterval) {
-                clearInterval(autoRefreshInterval);
-                autoRefreshInterval = null;
+    function setupAutoRefresh() {
+        const checkbox = document.getElementById('autoRefresh');
+        checkbox.addEventListener('change', function() {
+            if (this.checked) {
+                startAutoRefresh();
+            } else {
+                stopAutoRefresh();
             }
+        });
+        startAutoRefresh();
+    }
+
+    function startAutoRefresh() {
+        if (autoRefreshInterval) clearInterval(autoRefreshInterval);
+        autoRefreshInterval = setInterval(refreshStatus, 30000);
+    }
+
+    function stopAutoRefresh() {
+        if (autoRefreshInterval) {
+            clearInterval(autoRefreshInterval);
+            autoRefreshInterval = null;
         }
+    }
 
-        function refreshStatus() {
-            showLoading(true);
-
-            fetch(contextPath + 'api/monitoring/status/check', { method: 'POST' })
-                .then(response => response.json())
-                .then(result => {
-                    if (result.success) {
-                        updateDashboard(result.data);
-                    } else {
-                        console.error('상태 체크 실패:', result.message);
-                    }
-                })
-                .catch(error => {
-                    console.error('API 호출 실패:', error);
-                })
-                .finally(() => {
-                    showLoading(false);
-                    document.getElementById('lastUpdate').textContent = new Date().toLocaleString('ko-KR');
-                });
-        }
-
-        function updateDashboard(statusList) {
-            // 요약 카드 업데이트
-            const total = statusList.length;
-            const connected = statusList.filter(s => s.status === 'CONNECTED').length;
-            const disconnected = statusList.filter(s => s.status === 'DISCONNECTED').length;
-            const error = statusList.filter(s => s.status === 'ERROR').length;
-
-            document.getElementById('totalCount').textContent = total;
-            document.getElementById('connectedCount').textContent = connected;
-            document.getElementById('disconnectedCount').textContent = disconnected;
-            document.getElementById('errorCount').textContent = error;
-
-            // 모듈 카드 업데이트
-            const grid = document.getElementById('moduleGrid');
-            grid.innerHTML = '';
-
-            statusList.forEach(status => {
-                grid.appendChild(createModuleCard(status));
+    function refreshStatus() {
+        fetch(contextPath + 'api/monitoring/status/check', { method: 'POST' })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    updateDashboard(result.data);
+                }
+            })
+            .catch(error => console.error('API 호출 실패:', error))
+            .finally(() => {
+                document.getElementById('lastUpdate').textContent = new Date().toLocaleString('ko-KR');
             });
-        }
+    }
 
-        function createModuleCard(status) {
-            const card = document.createElement('div');
-            card.className = 'module-card';
+    function updateDashboard(statusList) {
+        const total = statusList.length;
+        const connected = statusList.filter(s => s.status === 'CONNECTED').length;
+        const disconnected = statusList.filter(s => s.status === 'DISCONNECTED').length;
+        const error = statusList.filter(s => s.status === 'ERROR').length;
 
-            const statusClass = status.status ? status.status.toLowerCase() : 'unknown';
-            const statusText = getStatusText(status.status);
-            const responseTime = status.responseTimeMs ? status.responseTimeMs + 'ms' : '-';
-            const lastCheck = status.lastCheckDt ? formatDateTime(status.lastCheckDt) : '-';
+        document.getElementById('totalCount').textContent = total;
+        document.getElementById('connectedCount').textContent = connected;
+        document.getElementById('disconnectedCount').textContent = disconnected;
+        document.getElementById('errorCount').textContent = error;
 
-            card.innerHTML = `
-                <div class="module-header">
-                    <span class="module-name">${status.moduleName || status.moduleId}</span>
-                    <span class="status-badge ${statusClass}">${statusText}</span>
-                </div>
-                <div class="module-body">
-                    <div class="module-info">
-                        <div class="label">모듈 ID</div>
-                        <div class="value">${status.moduleId}</div>
+        const grid = document.getElementById('moduleGrid');
+        grid.innerHTML = '';
+
+        statusList.forEach(status => {
+            grid.innerHTML += createModuleCard(status);
+        });
+    }
+
+    function createModuleCard(status) {
+        const statusClass = status.status === 'CONNECTED' ? 'success' : (status.status === 'DISCONNECTED' ? 'danger' : (status.status === 'ERROR' ? 'warning' : 'secondary'));
+        const statusText = getStatusText(status.status);
+        const responseTime = status.responseTimeMs ? status.responseTimeMs + 'ms' : '-';
+        const lastCheck = status.lastCheckDt ? formatDateTime(status.lastCheckDt) : '-';
+
+        return `
+            <div class="col">
+                <div class="card module-card h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <strong>${status.moduleName || status.moduleId}</strong>
+                        <span class="badge bg-${statusClass}">${statusText}</span>
                     </div>
-                    <div class="module-info url">
-                        <div class="label">URL</div>
-                        <div class="value">${status.moduleUrl || '-'}</div>
-                    </div>
-                    ${status.errorMessage ? `
-                    <div class="module-info">
-                        <div class="label">에러 메시지</div>
-                        <div class="value" style="color: #f44336;">${status.errorMessage}</div>
-                    </div>
-                    ` : ''}
-                    <div class="module-stats">
-                        <div class="stat-item">
-                            <div class="stat-value">${responseTime}</div>
-                            <div class="stat-label">응답 시간</div>
+                    <div class="card-body">
+                        <p class="text-muted small mb-2"><code>${status.moduleId}</code></p>
+                        <div class="small mb-2">
+                            <i class="bi bi-link-45deg me-1"></i>
+                            <span class="font-monospace">${status.moduleUrl || '-'}</span>
                         </div>
-                        <div class="stat-item">
-                            <div class="stat-value">${status.httpStatusCode || '-'}</div>
-                            <div class="stat-label">HTTP 상태</div>
+                        ${status.errorMessage ? `
+                        <div class="alert alert-danger py-1 px-2 small mb-2">
+                            <i class="bi bi-exclamation-circle me-1"></i>${status.errorMessage}
+                        </div>
+                        ` : ''}
+                        <div class="row text-center">
+                            <div class="col-6">
+                                <div class="text-muted small">응답 시간</div>
+                                <div class="fw-bold">${responseTime}</div>
+                            </div>
+                            <div class="col-6">
+                                <div class="text-muted small">HTTP 상태</div>
+                                <div class="fw-bold">${status.httpStatusCode || '-'}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-transparent">
+                        <div class="btn-group btn-group-sm w-100">
+                            <button class="btn btn-outline-secondary" onclick="checkModule('${status.moduleId}')">
+                                <i class="bi bi-arrow-repeat"></i> 체크
+                            </button>
+                            <a href="${contextPath}monitoring/${status.moduleId}" class="btn btn-outline-primary">
+                                <i class="bi bi-eye"></i> 상세
+                            </a>
                         </div>
                     </div>
                 </div>
-                <div class="module-actions">
-                    <button class="btn btn-secondary" onclick="checkModule('${status.moduleId}')">상태 체크</button>
-                    <a href="${contextPath}monitoring/${status.moduleId}" class="btn btn-primary">상세 보기</a>
-                </div>
-            `;
+            </div>
+        `;
+    }
 
-            return card;
-        }
+    function checkModule(moduleId) {
+        fetch(`${contextPath}api/monitoring/status/check/${moduleId}`, { method: 'POST' })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    refreshStatus();
+                } else {
+                    alert('상태 체크 실패: ' + result.message);
+                }
+            })
+            .catch(error => alert('API 호출 실패: ' + error));
+    }
 
-        function checkModule(moduleId) {
-            showLoading(true);
-            fetch(`${contextPath}api/monitoring/status/check/${moduleId}`, { method: 'POST' })
-                .then(response => response.json())
-                .then(result => {
-                    if (result.success) {
-                        refreshStatus();
-                    } else {
-                        alert('상태 체크 실패: ' + result.message);
-                    }
-                })
-                .catch(error => {
-                    alert('API 호출 실패: ' + error);
-                })
-                .finally(() => {
-                    showLoading(false);
-                });
-        }
+    function getStatusText(status) {
+        const statusMap = {
+            'CONNECTED': '연결됨',
+            'DISCONNECTED': '연결 끊김',
+            'ERROR': '오류',
+            'UNKNOWN': '알 수 없음'
+        };
+        return statusMap[status] || status || '알 수 없음';
+    }
 
-        function getStatusText(status) {
-            const statusMap = {
-                'CONNECTED': '연결됨',
-                'DISCONNECTED': '연결 끊김',
-                'ERROR': '오류',
-                'UNKNOWN': '알 수 없음'
-            };
-            return statusMap[status] || status || '알 수 없음';
-        }
-
-        function formatDateTime(dateTimeStr) {
-            if (!dateTimeStr) return '-';
-            const dt = new Date(dateTimeStr);
-            return dt.toLocaleString('ko-KR');
-        }
-
-        function showLoading(show) {
-            document.getElementById('loading').classList.toggle('show', show);
-        }
-    </script>
+    function formatDateTime(dateTimeStr) {
+        if (!dateTimeStr) return '-';
+        const dt = new Date(dateTimeStr);
+        return dt.toLocaleString('ko-KR');
+    }
+</script>
 </body>
 </html>

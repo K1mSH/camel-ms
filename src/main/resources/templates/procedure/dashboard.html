@@ -3,102 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>프로시저 관리 - DBSync Manager</title>
+    <title>프로시저 관리 - Camel Sync Manager</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f5f5f5; padding: 20px; }
-        .container { max-width: 1600px; margin: 0 auto; }
-        h1 { color: #333; margin-bottom: 20px; }
-        .nav { margin-bottom: 20px; }
-        .nav a { color: #2196F3; text-decoration: none; margin-right: 15px; }
-        .nav a:hover { text-decoration: underline; }
-        .nav a.active { font-weight: bold; color: #1976D2; }
-
-        .summary-cards {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-            gap: 15px;
-            margin-bottom: 30px;
-        }
-        .summary-card {
-            background: white;
-            border-radius: 8px;
-            padding: 20px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-            text-align: center;
-        }
-        .summary-card .number { font-size: 32px; font-weight: bold; }
-        .summary-card .label { color: #666; margin-top: 5px; font-size: 14px; }
-        .summary-card.total .number { color: #2196F3; }
-        .summary-card.active .number { color: #4CAF50; }
-        .summary-card.success .number { color: #4CAF50; }
-        .summary-card.failed .number { color: #f44336; }
-        .summary-card.running .number { color: #ff9800; }
-
-        .toolbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 20px;
-            padding: 15px;
-            background: white;
-            border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-        .toolbar-left { display: flex; gap: 10px; align-items: center; }
-        .toolbar-right { display: flex; gap: 10px; align-items: center; }
-        .last-update { color: #666; font-size: 13px; }
-
-        .procedure-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
-            gap: 20px;
-        }
-        .procedure-card {
-            background: white;
-            border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-            overflow: hidden;
-        }
-        .procedure-header {
-            padding: 15px 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 1px solid #eee;
-        }
-        .procedure-name {
-            font-weight: 600;
-            font-size: 16px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        .procedure-id {
-            font-size: 12px;
-            color: #999;
+        .sidebar { min-height: 100vh; background-color: #212529; }
+        .sidebar a { color: #adb5bd; }
+        .sidebar a:hover, .sidebar a.active { color: #fff; background-color: #495057; }
+        .procedure-card { transition: all 0.2s; }
+        .procedure-card:hover { box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15); }
+        .sql-preview {
             font-family: monospace;
-        }
-        .status-badge {
-            padding: 4px 12px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 500;
-        }
-        .status-badge.success { background: #e8f5e9; color: #2e7d32; }
-        .status-badge.failed { background: #ffebee; color: #c62828; }
-        .status-badge.running { background: #fff3e0; color: #e65100; }
-        .status-badge.pending { background: #f5f5f5; color: #757575; }
-        .status-badge.active { background: #e3f2fd; color: #1565c0; }
-        .status-badge.inactive { background: #fafafa; color: #9e9e9e; }
-
-        .procedure-body { padding: 20px; }
-        .procedure-info { margin-bottom: 12px; }
-        .procedure-info .label { color: #999; font-size: 12px; }
-        .procedure-info .value { color: #333; font-size: 14px; margin-top: 2px; }
-        .procedure-info.sql .value {
-            font-family: monospace;
-            background: #f5f5f5;
+            background: #f8f9fa;
             padding: 8px;
             border-radius: 4px;
             font-size: 12px;
@@ -107,256 +23,169 @@
             text-overflow: ellipsis;
             white-space: nowrap;
         }
-        .procedure-info.cron .value {
+        .cron-badge {
             font-family: monospace;
             background: #e3f2fd;
             padding: 4px 8px;
             border-radius: 4px;
-            display: inline-block;
         }
-
-        .procedure-stats {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 10px;
-            padding-top: 15px;
-            border-top: 1px solid #eee;
-        }
-        .stat-item { text-align: center; }
-        .stat-item .stat-value { font-size: 16px; font-weight: 600; color: #333; }
-        .stat-item .stat-label { font-size: 11px; color: #999; }
-
-        .procedure-actions {
-            padding: 15px 20px;
-            background: #fafafa;
-            display: flex;
-            gap: 10px;
-            justify-content: flex-end;
-        }
-
-        .btn {
-            padding: 8px 16px;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 13px;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-        }
-        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-        .btn-primary { background: #2196F3; color: white; }
-        .btn-primary:hover:not(:disabled) { background: #1976D2; }
-        .btn-secondary { background: #e0e0e0; color: #333; }
-        .btn-secondary:hover:not(:disabled) { background: #bdbdbd; }
-        .btn-success { background: #4CAF50; color: white; }
-        .btn-success:hover:not(:disabled) { background: #388E3C; }
-        .btn-danger { background: #f44336; color: white; }
-        .btn-danger:hover:not(:disabled) { background: #d32f2f; }
-        .btn-warning { background: #ff9800; color: white; }
-        .btn-warning:hover:not(:disabled) { background: #f57c00; }
-
-        .loading {
-            position: fixed;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(255,255,255,0.8);
-            display: none;
-            justify-content: center;
-            align-items: center;
-            z-index: 1000;
-        }
-        .loading.show { display: flex; }
-        .spinner {
-            width: 40px; height: 40px;
-            border: 3px solid #f3f3f3;
-            border-top: 3px solid #2196F3;
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-        }
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-
-        .modal {
-            display: none;
-            position: fixed;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(0,0,0,0.5);
-            z-index: 1001;
-            justify-content: center;
-            align-items: center;
-        }
-        .modal.show { display: flex; }
-        .modal-content {
-            background: white;
-            border-radius: 8px;
-            width: 90%;
-            max-width: 600px;
-            max-height: 80vh;
-            overflow-y: auto;
-        }
-        .modal-header {
-            padding: 20px;
-            border-bottom: 1px solid #eee;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .modal-header h2 { font-size: 18px; }
-        .modal-close {
-            background: none;
-            border: none;
-            font-size: 24px;
-            cursor: pointer;
-            color: #999;
-        }
-        .modal-body { padding: 20px; }
-        .modal-footer {
-            padding: 15px 20px;
-            border-top: 1px solid #eee;
-            display: flex;
-            gap: 10px;
-            justify-content: flex-end;
-        }
-
-        .form-group { margin-bottom: 15px; }
-        .form-group label {
-            display: block;
-            margin-bottom: 5px;
-            font-weight: 500;
-            color: #333;
-        }
-        .form-group input, .form-group textarea, .form-group select {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            font-size: 14px;
-        }
-        .form-group textarea { min-height: 100px; font-family: monospace; }
-        .form-group small { color: #999; font-size: 12px; }
-        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
-
-        .empty-state {
-            text-align: center;
-            padding: 60px 20px;
-            color: #999;
-        }
-        .empty-state h3 { margin-bottom: 10px; }
-
-        .toast {
-            position: fixed;
-            bottom: 20px;
-            right: 20px;
-            padding: 15px 20px;
-            border-radius: 8px;
-            color: white;
-            z-index: 1002;
-            display: none;
-        }
-        .toast.show { display: block; }
-        .toast.success { background: #4CAF50; }
-        .toast.error { background: #f44336; }
     </style>
 </head>
 <body>
-    <div class="container">
-        <div class="nav">
-            <a th:href="@{/}">홈</a>
-            <a th:href="@{/mapping}">매핑 설정</a>
-            <a th:href="@{/monitoring}">모듈 모니터링</a>
-            <a th:href="@{/procedure}" class="active">프로시저 관리</a>
-        </div>
+<div class="container-fluid">
+    <div class="row">
+        <!-- 사이드바 -->
+        <nav class="col-md-2 d-none d-md-block sidebar py-3">
+            <div class="text-center mb-4">
+                <h5 class="text-white">Camel Sync Manager</h5>
+            </div>
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link active" th:href="@{/procedure}"><i class="bi bi-play-circle me-2"></i>프로시저 관리</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/connection}"><i class="bi bi-database me-2"></i>DB 연결 관리</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/procedure/logs}"><i class="bi bi-journal-text me-2"></i>실행 로그</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/monitoring}"><i class="bi bi-activity me-2"></i>모듈 모니터링</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/mapping}"><i class="bi bi-diagram-3 me-2"></i>테이블 매핑</a>
+                </li>
+            </ul>
+        </nav>
 
-        <h1>DB 프로시저 관리</h1>
+        <!-- 메인 컨텐츠 -->
+        <main class="col-md-10 ms-sm-auto px-4 py-3">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="bi bi-play-circle me-2"></i>프로시저 관리</h2>
+                <button class="btn btn-primary" onclick="openCreateModal()">
+                    <i class="bi bi-plus-lg me-1"></i>새 프로시저
+                </button>
+            </div>
 
-        <!-- 요약 카드 -->
-        <div class="summary-cards">
-            <div class="summary-card total">
-                <div class="number" id="totalCount">0</div>
-                <div class="label">전체 프로시저</div>
+            <!-- 요약 카드 -->
+            <div class="row mb-4">
+                <div class="col-md-2">
+                    <div class="card bg-primary text-white">
+                        <div class="card-body text-center">
+                            <h6 class="card-title">전체</h6>
+                            <h3 id="totalCount">0</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card bg-success text-white">
+                        <div class="card-body text-center">
+                            <h6 class="card-title">활성화</h6>
+                            <h3 id="activeCount">0</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card bg-warning text-white">
+                        <div class="card-body text-center">
+                            <h6 class="card-title">실행 중</h6>
+                            <h3 id="runningCount">0</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card bg-info text-white">
+                        <div class="card-body text-center">
+                            <h6 class="card-title">성공</h6>
+                            <h3 id="successCount">0</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card bg-danger text-white">
+                        <div class="card-body text-center">
+                            <h6 class="card-title">실패</h6>
+                            <h3 id="failedCount">0</h3>
+                        </div>
+                    </div>
+                </div>
             </div>
-            <div class="summary-card active">
-                <div class="number" id="activeCount">0</div>
-                <div class="label">활성화</div>
-            </div>
-            <div class="summary-card running">
-                <div class="number" id="runningCount">0</div>
-                <div class="label">실행 중</div>
-            </div>
-            <div class="summary-card success">
-                <div class="number" id="successCount">0</div>
-                <div class="label">성공</div>
-            </div>
-            <div class="summary-card failed">
-                <div class="number" id="failedCount">0</div>
-                <div class="label">실패</div>
-            </div>
-        </div>
 
-        <!-- 툴바 -->
-        <div class="toolbar">
-            <div class="toolbar-left">
-                <button class="btn btn-primary" onclick="openCreateModal()">+ 새 프로시저</button>
-                <button class="btn btn-secondary" onclick="refreshSchedules()">스케줄 갱신</button>
-                <a th:href="@{/procedure/logs}" class="btn btn-secondary">실행 로그</a>
+            <!-- 툴바 -->
+            <div class="card mb-4">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <button class="btn btn-outline-secondary me-2" onclick="refreshSchedules()">
+                            <i class="bi bi-arrow-repeat me-1"></i>스케줄 갱신
+                        </button>
+                        <a th:href="@{/procedure/logs}" class="btn btn-outline-secondary">
+                            <i class="bi bi-journal-text me-1"></i>실행 로그
+                        </a>
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <small class="text-muted">마지막 업데이트: <span id="lastUpdate">-</span></small>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="autoRefresh" checked>
+                            <label class="form-check-label" for="autoRefresh">자동 새로고침</label>
+                        </div>
+                        <button class="btn btn-primary btn-sm" onclick="loadProcedures()">
+                            <i class="bi bi-arrow-clockwise"></i>
+                        </button>
+                    </div>
+                </div>
             </div>
-            <div class="toolbar-right">
-                <div class="last-update">마지막 업데이트: <span id="lastUpdate">-</span></div>
-                <label style="font-size: 13px;">
-                    <input type="checkbox" id="autoRefresh" checked> 자동 새로고침
-                </label>
-                <button class="btn btn-primary" onclick="loadProcedures()">새로고침</button>
+
+            <!-- 프로시저 그리드 -->
+            <div class="row row-cols-1 row-cols-lg-2 g-4" id="procedureGrid">
+                <!-- 동적으로 생성 -->
             </div>
-        </div>
 
-        <!-- 프로시저 그리드 -->
-        <div class="procedure-grid" id="procedureGrid">
-            <!-- 동적으로 생성 -->
-        </div>
-
-        <div class="empty-state" id="emptyState" style="display: none;">
-            <h3>등록된 프로시저가 없습니다</h3>
-            <p>새 프로시저를 등록하여 DB 작업을 자동화하세요.</p>
-            <button class="btn btn-primary" onclick="openCreateModal()" style="margin-top: 15px;">+ 새 프로시저 등록</button>
-        </div>
+            <div class="text-center py-5" id="emptyState" style="display: none;">
+                <i class="bi bi-inbox display-1 text-muted"></i>
+                <h4 class="mt-3">등록된 프로시저가 없습니다</h4>
+                <p class="text-muted">새 프로시저를 등록하여 DB 작업을 자동화하세요.</p>
+                <button class="btn btn-primary mt-2" onclick="openCreateModal()">
+                    <i class="bi bi-plus-lg me-1"></i>새 프로시저 등록
+                </button>
+            </div>
+        </main>
     </div>
+</div>
 
-    <!-- 프로시저 등록/수정 모달 -->
-    <div class="modal" id="procedureModal">
+<!-- 프로시저 등록/수정 모달 -->
+<div class="modal fade" id="procedureModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <div class="modal-header">
-                <h2 id="modalTitle">프로시저 등록</h2>
-                <button class="modal-close" onclick="closeModal()">&times;</button>
+                <h5 class="modal-title" id="modalTitle">프로시저 등록</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
                 <form id="procedureForm">
                     <input type="hidden" id="formMode" value="create">
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label>프로시저 ID *</label>
-                            <input type="text" id="procedureId" name="procedureId" required placeholder="예: PROC_DAILY_BACKUP">
-                            <small>영문, 숫자, 언더스코어 사용 (수정 불가)</small>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">프로시저 ID *</label>
+                            <input type="text" class="form-control" id="procedureId" required placeholder="예: PROC_DAILY_BACKUP">
+                            <small class="text-muted">영문, 숫자, 언더스코어 사용 (수정 불가)</small>
                         </div>
-                        <div class="form-group">
-                            <label>프로시저 명 *</label>
-                            <input type="text" id="procedureName" name="procedureName" required placeholder="예: 일일 백업 프로시저">
+                        <div class="col-md-6">
+                            <label class="form-label">프로시저 명 *</label>
+                            <input type="text" class="form-control" id="procedureName" required placeholder="예: 일일 백업 프로시저">
                         </div>
                     </div>
-                    <div class="form-group">
-                        <label>설명</label>
-                        <input type="text" id="procedureDesc" name="procedureDesc" placeholder="프로시저에 대한 설명">
+                    <div class="mb-3">
+                        <label class="form-label">설명</label>
+                        <input type="text" class="form-control" id="procedureDesc" placeholder="프로시저에 대한 설명">
                     </div>
-                    <div class="form-group">
-                        <label>SQL 쿼리 *</label>
-                        <textarea id="sqlQuery" name="sqlQuery" required placeholder="실행할 SQL 쿼리를 입력하세요..."></textarea>
+                    <div class="mb-3">
+                        <label class="form-label">SQL 쿼리 *</label>
+                        <textarea class="form-control font-monospace" id="sqlQuery" rows="4" required placeholder="실행할 SQL 쿼리를 입력하세요..."></textarea>
                     </div>
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label>쿼리 타입</label>
-                            <select id="queryType" name="queryType">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">쿼리 타입</label>
+                            <select class="form-select" id="queryType">
                                 <option value="SELECT">SELECT</option>
                                 <option value="INSERT">INSERT</option>
                                 <option value="UPDATE">UPDATE</option>
@@ -364,388 +193,365 @@
                                 <option value="CALL">CALL (프로시저 호출)</option>
                             </select>
                         </div>
-                        <div class="form-group">
-                            <label>스케줄 (Cron)</label>
-                            <input type="text" id="scheduleCron" name="scheduleCron" placeholder="예: 0 0 2 * * ?">
-                            <small>빈 값이면 수동 실행만 가능</small>
+                        <div class="col-md-6">
+                            <label class="form-label">스케줄 (Cron)</label>
+                            <input type="text" class="form-control" id="scheduleCron" placeholder="예: 0 0 2 * * ?">
+                            <small class="text-muted">빈 값이면 수동 실행만 가능</small>
                         </div>
                     </div>
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label>타임아웃 (초)</label>
-                            <input type="number" id="timeoutSeconds" name="timeoutSeconds" value="300" min="1">
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label">타임아웃 (초)</label>
+                            <input type="number" class="form-control" id="timeoutSeconds" value="300" min="1">
                         </div>
-                        <div class="form-group">
-                            <label>실행 우선순위</label>
-                            <input type="number" id="execPriority" name="execPriority" value="10" min="1">
-                            <small>낮을수록 먼저 실행</small>
+                        <div class="col-md-4">
+                            <label class="form-label">실행 우선순위</label>
+                            <input type="number" class="form-control" id="execPriority" value="10" min="1">
+                            <small class="text-muted">낮을수록 먼저 실행</small>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">대상 DB 연결</label>
+                            <select class="form-select" id="connectionId">
+                                <option value="">기본 DataSource</option>
+                            </select>
                         </div>
                     </div>
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label>담당자 이름</label>
-                            <input type="text" id="managerName" name="managerName">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">담당자 이름</label>
+                            <input type="text" class="form-control" id="managerName">
                         </div>
-                        <div class="form-group">
-                            <label>담당자 이메일</label>
-                            <input type="email" id="managerEmail" name="managerEmail">
+                        <div class="col-md-6">
+                            <label class="form-label">담당자 이메일</label>
+                            <input type="email" class="form-control" id="managerEmail">
                         </div>
                     </div>
                 </form>
             </div>
             <div class="modal-footer">
-                <button class="btn btn-secondary" onclick="closeModal()">취소</button>
-                <button class="btn btn-primary" onclick="saveProcedure()">저장</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">취소</button>
+                <button type="button" class="btn btn-primary" onclick="saveProcedure()">
+                    <i class="bi bi-check-lg me-1"></i>저장
+                </button>
             </div>
         </div>
     </div>
+</div>
 
-    <div class="loading" id="loading">
-        <div class="spinner"></div>
-    </div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script th:inline="javascript">
+    let autoRefreshInterval = null;
+    let procedureModal;
+    const contextPath = /*[[@{/}]]*/ '/';
+    let connections = [];
 
-    <div class="toast" id="toast"></div>
+    document.addEventListener('DOMContentLoaded', function() {
+        procedureModal = new bootstrap.Modal(document.getElementById('procedureModal'));
+        loadConnections();
+        loadProcedures();
+        setupAutoRefresh();
+    });
 
-    <script th:inline="javascript">
-        let autoRefreshInterval = null;
-        const contextPath = /*[[@{/}]]*/ '/';
+    function loadConnections() {
+        fetch(contextPath + 'api/connection/active')
+            .then(r => r.json())
+            .then(result => {
+                if (result.success) {
+                    connections = result.data;
+                    updateConnectionDropdown();
+                }
+            })
+            .catch(error => console.error('연결 목록 로드 실패:', error));
+    }
 
-        document.addEventListener('DOMContentLoaded', function() {
-            loadProcedures();
-            setupAutoRefresh();
+    function updateConnectionDropdown() {
+        const select = document.getElementById('connectionId');
+        select.innerHTML = '<option value="">기본 DataSource (application.properties)</option>';
+        connections.forEach(conn => {
+            const option = document.createElement('option');
+            option.value = conn.connectionId;
+            option.textContent = `${conn.connectionName} (${conn.dbType})`;
+            select.appendChild(option);
         });
+    }
 
-        function setupAutoRefresh() {
-            const checkbox = document.getElementById('autoRefresh');
-            checkbox.addEventListener('change', function() {
-                if (this.checked) {
-                    startAutoRefresh();
-                } else {
-                    stopAutoRefresh();
-                }
-            });
-            startAutoRefresh();
-        }
-
-        function startAutoRefresh() {
-            if (autoRefreshInterval) clearInterval(autoRefreshInterval);
-            autoRefreshInterval = setInterval(loadProcedures, 30000);
-        }
-
-        function stopAutoRefresh() {
-            if (autoRefreshInterval) {
-                clearInterval(autoRefreshInterval);
-                autoRefreshInterval = null;
+    function setupAutoRefresh() {
+        const checkbox = document.getElementById('autoRefresh');
+        checkbox.addEventListener('change', function() {
+            if (this.checked) {
+                startAutoRefresh();
+            } else {
+                stopAutoRefresh();
             }
+        });
+        startAutoRefresh();
+    }
+
+    function startAutoRefresh() {
+        if (autoRefreshInterval) clearInterval(autoRefreshInterval);
+        autoRefreshInterval = setInterval(loadProcedures, 30000);
+    }
+
+    function stopAutoRefresh() {
+        if (autoRefreshInterval) {
+            clearInterval(autoRefreshInterval);
+            autoRefreshInterval = null;
         }
+    }
 
-        function loadProcedures() {
-            showLoading(true);
-
-            Promise.all([
-                fetch(contextPath + 'api/procedure/list').then(r => r.json()),
-                fetch(contextPath + 'api/procedure/running').then(r => r.json())
-            ])
-            .then(([proceduresResult, runningResult]) => {
-                if (proceduresResult.success) {
-                    const procedures = proceduresResult.data;
-                    const running = runningResult.success ? runningResult.data : [];
-                    updateDashboard(procedures, running);
-                } else {
-                    showToast('프로시저 목록 조회 실패: ' + proceduresResult.message, 'error');
-                }
-            })
-            .catch(error => {
-                console.error('API 호출 실패:', error);
-                showToast('API 호출 실패', 'error');
-            })
-            .finally(() => {
-                showLoading(false);
-                document.getElementById('lastUpdate').textContent = new Date().toLocaleString('ko-KR');
-            });
-        }
-
-        function updateDashboard(procedures, running) {
-            // 요약 카드 업데이트
-            const total = procedures.length;
-            const active = procedures.filter(p => p.useYn === 'Y').length;
-            const success = procedures.filter(p => p.lastExecStatus === 'SUCCESS').length;
-            const failed = procedures.filter(p => p.lastExecStatus === 'FAILED').length;
-
-            document.getElementById('totalCount').textContent = total;
-            document.getElementById('activeCount').textContent = active;
-            document.getElementById('runningCount').textContent = running.length;
-            document.getElementById('successCount').textContent = success;
-            document.getElementById('failedCount').textContent = failed;
-
-            // 그리드 업데이트
-            const grid = document.getElementById('procedureGrid');
-            const emptyState = document.getElementById('emptyState');
-
-            if (procedures.length === 0) {
-                grid.style.display = 'none';
-                emptyState.style.display = 'block';
-                return;
+    function loadProcedures() {
+        Promise.all([
+            fetch(contextPath + 'api/procedure/list').then(r => r.json()),
+            fetch(contextPath + 'api/procedure/running').then(r => r.json())
+        ])
+        .then(([proceduresResult, runningResult]) => {
+            if (proceduresResult.success) {
+                const procedures = proceduresResult.data;
+                const running = runningResult.success ? runningResult.data : [];
+                updateDashboard(procedures, running);
             }
+        })
+        .catch(error => console.error('API 호출 실패:', error))
+        .finally(() => {
+            document.getElementById('lastUpdate').textContent = new Date().toLocaleString('ko-KR');
+        });
+    }
 
-            grid.style.display = 'grid';
-            emptyState.style.display = 'none';
-            grid.innerHTML = '';
+    function updateDashboard(procedures, running) {
+        const total = procedures.length;
+        const active = procedures.filter(p => p.useYn === 'Y').length;
+        const success = procedures.filter(p => p.lastExecStatus === 'SUCCESS').length;
+        const failed = procedures.filter(p => p.lastExecStatus === 'FAILED').length;
 
-            procedures.forEach(proc => {
-                const isRunning = running.includes(proc.procedureId);
-                grid.appendChild(createProcedureCard(proc, isRunning));
-            });
+        document.getElementById('totalCount').textContent = total;
+        document.getElementById('activeCount').textContent = active;
+        document.getElementById('runningCount').textContent = running.length;
+        document.getElementById('successCount').textContent = success;
+        document.getElementById('failedCount').textContent = failed;
+
+        const grid = document.getElementById('procedureGrid');
+        const emptyState = document.getElementById('emptyState');
+
+        if (procedures.length === 0) {
+            grid.style.display = 'none';
+            emptyState.style.display = 'block';
+            return;
         }
 
-        function createProcedureCard(proc, isRunning) {
-            const card = document.createElement('div');
-            card.className = 'procedure-card';
+        grid.style.display = 'flex';
+        emptyState.style.display = 'none';
+        grid.innerHTML = '';
 
-            const statusClass = isRunning ? 'running' : (proc.lastExecStatus ? proc.lastExecStatus.toLowerCase() : 'pending');
-            const statusText = isRunning ? '실행 중' : getStatusText(proc.lastExecStatus);
-            const activeClass = proc.useYn === 'Y' ? 'active' : 'inactive';
-            const activeText = proc.useYn === 'Y' ? '활성' : '비활성';
-            const lastExecTime = proc.lastExecTime ? formatDateTime(proc.lastExecTime) : '-';
+        procedures.forEach(proc => {
+            const isRunning = running.includes(proc.procedureId);
+            grid.innerHTML += createProcedureCard(proc, isRunning);
+        });
+    }
 
-            card.innerHTML = `
-                <div class="procedure-header">
-                    <div class="procedure-name">
-                        ${proc.procedureName}
-                        <span class="status-badge ${activeClass}">${activeText}</span>
-                    </div>
-                    <span class="status-badge ${statusClass}">${statusText}</span>
-                </div>
-                <div class="procedure-body">
-                    <div class="procedure-info">
-                        <div class="label">프로시저 ID</div>
-                        <div class="value procedure-id">${proc.procedureId}</div>
-                    </div>
-                    <div class="procedure-info sql">
-                        <div class="label">SQL</div>
-                        <div class="value" title="${escapeHtml(proc.sqlQuery)}">${escapeHtml(proc.sqlQuery)}</div>
-                    </div>
-                    ${proc.scheduleCron ? `
-                    <div class="procedure-info cron">
-                        <div class="label">스케줄</div>
-                        <div class="value">${proc.scheduleCron}</div>
-                    </div>
-                    ` : '<div class="procedure-info"><div class="label">스케줄</div><div class="value">수동 실행</div></div>'}
-                    <div class="procedure-stats">
-                        <div class="stat-item">
-                            <div class="stat-value">${lastExecTime}</div>
-                            <div class="stat-label">마지막 실행</div>
+    function createProcedureCard(proc, isRunning) {
+        const statusClass = isRunning ? 'warning' : (proc.lastExecStatus === 'SUCCESS' ? 'success' : (proc.lastExecStatus === 'FAILED' ? 'danger' : 'secondary'));
+        const statusText = isRunning ? '실행 중' : getStatusText(proc.lastExecStatus);
+        const activeClass = proc.useYn === 'Y' ? 'success' : 'secondary';
+        const activeText = proc.useYn === 'Y' ? '활성' : '비활성';
+        const lastExecTime = proc.lastExecTime ? formatDateTime(proc.lastExecTime) : '-';
+
+        return `
+            <div class="col">
+                <div class="card procedure-card h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>${proc.procedureName}</strong>
+                            <span class="badge bg-${activeClass} ms-2">${activeText}</span>
                         </div>
-                        <div class="stat-item">
-                            <div class="stat-value">${proc.consecutiveFailures || 0}</div>
-                            <div class="stat-label">연속 실패</div>
+                        <span class="badge bg-${statusClass}">${statusText}</span>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted small mb-2"><code>${proc.procedureId}</code></p>
+                        <div class="sql-preview mb-2" title="${escapeHtml(proc.sqlQuery)}">${escapeHtml(proc.sqlQuery)}</div>
+                        <div class="row text-center small">
+                            <div class="col-4">
+                                <div class="text-muted">스케줄</div>
+                                <div>${proc.scheduleCron ? `<span class="cron-badge">${proc.scheduleCron}</span>` : '수동'}</div>
+                            </div>
+                            <div class="col-4">
+                                <div class="text-muted">마지막 실행</div>
+                                <div>${lastExecTime}</div>
+                            </div>
+                            <div class="col-4">
+                                <div class="text-muted">연속 실패</div>
+                                <div>${proc.consecutiveFailures || 0}</div>
+                            </div>
                         </div>
-                        <div class="stat-item">
-                            <div class="stat-value">${proc.queryType || 'SELECT'}</div>
-                            <div class="stat-label">타입</div>
+                        <div class="mt-2 small text-muted">
+                            <i class="bi bi-database me-1"></i>${proc.connectionName || proc.connectionId || '기본 DataSource'}
+                        </div>
+                    </div>
+                    <div class="card-footer bg-transparent">
+                        <div class="btn-group btn-group-sm w-100">
+                            <button class="btn btn-success" onclick="executeProcedure('${proc.procedureId}')" ${isRunning ? 'disabled' : ''}>
+                                <i class="bi bi-play-fill"></i> ${isRunning ? '실행 중' : '실행'}
+                            </button>
+                            <button class="btn btn-outline-secondary" onclick="openEditModal('${proc.procedureId}')">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <button class="btn btn-outline-${proc.useYn === 'Y' ? 'warning' : 'primary'}" onclick="toggleProcedure('${proc.procedureId}', ${proc.useYn !== 'Y'})">
+                                <i class="bi bi-${proc.useYn === 'Y' ? 'pause' : 'play'}"></i>
+                            </button>
+                            <a href="${contextPath}procedure/logs/${proc.procedureId}" class="btn btn-outline-secondary">
+                                <i class="bi bi-journal-text"></i>
+                            </a>
                         </div>
                     </div>
                 </div>
-                <div class="procedure-actions">
-                    <button class="btn btn-success" onclick="executeProcedure('${proc.procedureId}')" ${isRunning ? 'disabled' : ''}>
-                        ${isRunning ? '실행 중...' : '실행'}
-                    </button>
-                    <button class="btn btn-secondary" onclick="openEditModal('${proc.procedureId}')">수정</button>
-                    <button class="btn btn-${proc.useYn === 'Y' ? 'warning' : 'primary'}" onclick="toggleProcedure('${proc.procedureId}', ${proc.useYn !== 'Y'})">
-                        ${proc.useYn === 'Y' ? '비활성화' : '활성화'}
-                    </button>
-                    <a href="${contextPath}procedure/logs/${proc.procedureId}" class="btn btn-secondary">로그</a>
-                </div>
-            `;
+            </div>
+        `;
+    }
 
-            return card;
-        }
+    function executeProcedure(procedureId) {
+        if (!confirm('프로시저를 실행하시겠습니까?')) return;
 
-        function executeProcedure(procedureId) {
-            if (!confirm('프로시저를 실행하시겠습니까?')) return;
-
-            showLoading(true);
-            fetch(`${contextPath}api/procedure/${procedureId}/execute`, { method: 'POST' })
-                .then(response => response.json())
-                .then(result => {
-                    if (result.success) {
-                        const status = result.data.execStatus;
-                        if (status === 'SUCCESS') {
-                            showToast('프로시저가 성공적으로 실행되었습니다.', 'success');
-                        } else {
-                            showToast('프로시저 실행 실패: ' + (result.data.errorMessage || '알 수 없는 오류'), 'error');
-                        }
-                        loadProcedures();
-                    } else {
-                        showToast('실행 실패: ' + result.message, 'error');
-                    }
-                })
-                .catch(error => {
-                    showToast('API 호출 실패: ' + error, 'error');
-                })
-                .finally(() => showLoading(false));
-        }
-
-        function toggleProcedure(procedureId, activate) {
-            const action = activate ? '활성화' : '비활성화';
-            if (!confirm(`프로시저를 ${action}하시겠습니까?`)) return;
-
-            showLoading(true);
-            fetch(`${contextPath}api/procedure/${procedureId}/toggle?activate=${activate}`, { method: 'POST' })
-                .then(response => response.json())
-                .then(result => {
-                    if (result.success) {
-                        showToast(result.message, 'success');
-                        loadProcedures();
-                    } else {
-                        showToast(action + ' 실패: ' + result.message, 'error');
-                    }
-                })
-                .catch(error => {
-                    showToast('API 호출 실패: ' + error, 'error');
-                })
-                .finally(() => showLoading(false));
-        }
-
-        function openCreateModal() {
-            document.getElementById('formMode').value = 'create';
-            document.getElementById('modalTitle').textContent = '프로시저 등록';
-            document.getElementById('procedureForm').reset();
-            document.getElementById('procedureId').disabled = false;
-            document.getElementById('procedureModal').classList.add('show');
-        }
-
-        function openEditModal(procedureId) {
-            showLoading(true);
-            fetch(`${contextPath}api/procedure/${procedureId}`)
-                .then(response => response.json())
-                .then(result => {
-                    if (result.success) {
-                        const proc = result.data;
-                        document.getElementById('formMode').value = 'edit';
-                        document.getElementById('modalTitle').textContent = '프로시저 수정';
-                        document.getElementById('procedureId').value = proc.procedureId;
-                        document.getElementById('procedureId').disabled = true;
-                        document.getElementById('procedureName').value = proc.procedureName;
-                        document.getElementById('procedureDesc').value = proc.procedureDesc || '';
-                        document.getElementById('sqlQuery').value = proc.sqlQuery;
-                        document.getElementById('queryType').value = proc.queryType || 'SELECT';
-                        document.getElementById('scheduleCron').value = proc.scheduleCron || '';
-                        document.getElementById('timeoutSeconds').value = proc.timeoutSeconds || 300;
-                        document.getElementById('execPriority').value = proc.execPriority || 10;
-                        document.getElementById('managerName').value = proc.managerName || '';
-                        document.getElementById('managerEmail').value = proc.managerEmail || '';
-                        document.getElementById('procedureModal').classList.add('show');
-                    } else {
-                        showToast('프로시저 조회 실패: ' + result.message, 'error');
-                    }
-                })
-                .catch(error => {
-                    showToast('API 호출 실패: ' + error, 'error');
-                })
-                .finally(() => showLoading(false));
-        }
-
-        function closeModal() {
-            document.getElementById('procedureModal').classList.remove('show');
-        }
-
-        function saveProcedure() {
-            const form = document.getElementById('procedureForm');
-            if (!form.checkValidity()) {
-                form.reportValidity();
-                return;
-            }
-
-            const data = {
-                procedureId: document.getElementById('procedureId').value,
-                procedureName: document.getElementById('procedureName').value,
-                procedureDesc: document.getElementById('procedureDesc').value,
-                sqlQuery: document.getElementById('sqlQuery').value,
-                queryType: document.getElementById('queryType').value,
-                scheduleCron: document.getElementById('scheduleCron').value || null,
-                timeoutSeconds: parseInt(document.getElementById('timeoutSeconds').value),
-                execPriority: parseInt(document.getElementById('execPriority').value),
-                managerName: document.getElementById('managerName').value,
-                managerEmail: document.getElementById('managerEmail').value,
-                useYn: 'Y'
-            };
-
-            showLoading(true);
-            fetch(`${contextPath}api/procedure/save`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(data)
-            })
+        fetch(`${contextPath}api/procedure/${procedureId}/execute`, { method: 'POST' })
             .then(response => response.json())
             .then(result => {
                 if (result.success) {
-                    showToast(result.message, 'success');
-                    closeModal();
+                    const status = result.data.execStatus;
+                    if (status === 'SUCCESS') {
+                        alert('프로시저가 성공적으로 실행되었습니다.');
+                    } else {
+                        alert('프로시저 실행 실패: ' + (result.data.errorMessage || '알 수 없는 오류'));
+                    }
                     loadProcedures();
                 } else {
-                    showToast('저장 실패: ' + result.message, 'error');
+                    alert('실행 실패: ' + result.message);
                 }
             })
-            .catch(error => {
-                showToast('API 호출 실패: ' + error, 'error');
+            .catch(error => alert('API 호출 실패: ' + error));
+    }
+
+    function toggleProcedure(procedureId, activate) {
+        const action = activate ? '활성화' : '비활성화';
+        if (!confirm(`프로시저를 ${action}하시겠습니까?`)) return;
+
+        fetch(`${contextPath}api/procedure/${procedureId}/toggle?activate=${activate}`, { method: 'POST' })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    alert(result.message);
+                    loadProcedures();
+                } else {
+                    alert(action + ' 실패: ' + result.message);
+                }
             })
-            .finally(() => showLoading(false));
+            .catch(error => alert('API 호출 실패: ' + error));
+    }
+
+    function openCreateModal() {
+        document.getElementById('formMode').value = 'create';
+        document.getElementById('modalTitle').textContent = '프로시저 등록';
+        document.getElementById('procedureForm').reset();
+        document.getElementById('procedureId').disabled = false;
+        procedureModal.show();
+    }
+
+    function openEditModal(procedureId) {
+        fetch(`${contextPath}api/procedure/${procedureId}`)
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    const proc = result.data;
+                    document.getElementById('formMode').value = 'edit';
+                    document.getElementById('modalTitle').textContent = '프로시저 수정';
+                    document.getElementById('procedureId').value = proc.procedureId;
+                    document.getElementById('procedureId').disabled = true;
+                    document.getElementById('procedureName').value = proc.procedureName;
+                    document.getElementById('procedureDesc').value = proc.procedureDesc || '';
+                    document.getElementById('sqlQuery').value = proc.sqlQuery;
+                    document.getElementById('queryType').value = proc.queryType || 'SELECT';
+                    document.getElementById('scheduleCron').value = proc.scheduleCron || '';
+                    document.getElementById('timeoutSeconds').value = proc.timeoutSeconds || 300;
+                    document.getElementById('execPriority').value = proc.execPriority || 10;
+                    document.getElementById('managerName').value = proc.managerName || '';
+                    document.getElementById('managerEmail').value = proc.managerEmail || '';
+                    document.getElementById('connectionId').value = proc.connectionId || '';
+                    procedureModal.show();
+                } else {
+                    alert('프로시저 조회 실패: ' + result.message);
+                }
+            })
+            .catch(error => alert('API 호출 실패: ' + error));
+    }
+
+    function saveProcedure() {
+        const form = document.getElementById('procedureForm');
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
         }
 
-        function refreshSchedules() {
-            showLoading(true);
-            fetch(`${contextPath}api/procedure/schedules/refresh`, { method: 'POST' })
-                .then(response => response.json())
-                .then(result => {
-                    if (result.success) {
-                        showToast('스케줄이 갱신되었습니다.', 'success');
-                        loadProcedures();
-                    } else {
-                        showToast('스케줄 갱신 실패: ' + result.message, 'error');
-                    }
-                })
-                .catch(error => {
-                    showToast('API 호출 실패: ' + error, 'error');
-                })
-                .finally(() => showLoading(false));
-        }
+        const data = {
+            procedureId: document.getElementById('procedureId').value,
+            procedureName: document.getElementById('procedureName').value,
+            procedureDesc: document.getElementById('procedureDesc').value,
+            sqlQuery: document.getElementById('sqlQuery').value,
+            queryType: document.getElementById('queryType').value,
+            scheduleCron: document.getElementById('scheduleCron').value || null,
+            timeoutSeconds: parseInt(document.getElementById('timeoutSeconds').value),
+            execPriority: parseInt(document.getElementById('execPriority').value),
+            managerName: document.getElementById('managerName').value,
+            managerEmail: document.getElementById('managerEmail').value,
+            connectionId: document.getElementById('connectionId').value || null,
+            useYn: 'Y'
+        };
 
-        function getStatusText(status) {
-            const statusMap = {
-                'SUCCESS': '성공',
-                'FAILED': '실패',
-                'RUNNING': '실행 중',
-                'PENDING': '대기'
-            };
-            return statusMap[status] || status || '대기';
-        }
+        fetch(`${contextPath}api/procedure/save`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                alert(result.message);
+                procedureModal.hide();
+                loadProcedures();
+            } else {
+                alert('저장 실패: ' + result.message);
+            }
+        })
+        .catch(error => alert('API 호출 실패: ' + error));
+    }
 
-        function formatDateTime(dateTimeStr) {
-            if (!dateTimeStr) return '-';
-            const dt = new Date(dateTimeStr);
-            return dt.toLocaleString('ko-KR');
-        }
+    function refreshSchedules() {
+        fetch(`${contextPath}api/procedure/schedules/refresh`, { method: 'POST' })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    alert('스케줄이 갱신되었습니다.');
+                    loadProcedures();
+                } else {
+                    alert('스케줄 갱신 실패: ' + result.message);
+                }
+            })
+            .catch(error => alert('API 호출 실패: ' + error));
+    }
 
-        function escapeHtml(text) {
-            if (!text) return '';
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        }
+    function getStatusText(status) {
+        const statusMap = { 'SUCCESS': '성공', 'FAILED': '실패', 'RUNNING': '실행 중', 'PENDING': '대기' };
+        return statusMap[status] || status || '대기';
+    }
 
-        function showLoading(show) {
-            document.getElementById('loading').classList.toggle('show', show);
-        }
+    function formatDateTime(dateTimeStr) {
+        if (!dateTimeStr) return '-';
+        const dt = new Date(dateTimeStr);
+        return dt.toLocaleString('ko-KR');
+    }
 
-        function showToast(message, type) {
-            const toast = document.getElementById('toast');
-            toast.textContent = message;
-            toast.className = 'toast show ' + type;
-            setTimeout(() => {
-                toast.classList.remove('show');
-            }, 3000);
-        }
-    </script>
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+</script>
 </body>
 </html>

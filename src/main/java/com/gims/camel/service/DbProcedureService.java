@@ -36,7 +36,8 @@ public class DbProcedureService {
 
     private final DbProcedureRepository procedureRepository;
     private final ProcedureExecutionLogRepository executionLogRepository;
-    private final JdbcTemplate jdbcTemplate;
+    private final JdbcTemplate jdbcTemplate;  // 기본 DataSource용
+    private final DynamicDataSourceService dynamicDataSourceService;  // 동적 DB 연결용
 
     // 현재 실행 중인 프로시저 추적
     private final Map<String, Long> runningProcedures = new ConcurrentHashMap<>();
@@ -163,7 +164,12 @@ public class DbProcedureService {
         logId = logEntity.getLogId();
         runningProcedures.put(procedureId, logId);
 
-        log.info("프로시저 실행 시작: procedureId={}, execType={}, logId={}", procedureId, execType, logId);
+        // 대상 DB 연결 결정 (connectionId가 있으면 동적 DataSource, 없으면 기본 DataSource)
+        String connectionId = procedure.getConnectionId();
+        JdbcTemplate targetJdbcTemplate = resolveJdbcTemplate(connectionId);
+
+        log.info("프로시저 실행 시작: procedureId={}, execType={}, logId={}, connectionId={}",
+                procedureId, execType, logId, connectionId != null ? connectionId : "DEFAULT");
 
         try {
             // SQL 실행
@@ -177,19 +183,19 @@ public class DbProcedureService {
 
             switch (queryType) {
                 case "SELECT":
-                    List<Map<String, Object>> results = jdbcTemplate.queryForList(sql);
+                    List<Map<String, Object>> results = targetJdbcTemplate.queryForList(sql);
                     resultRows = results.size();
                     log.info("SELECT 실행 완료: {} 건 조회", resultRows);
                     break;
                 case "INSERT":
                 case "UPDATE":
                 case "DELETE":
-                    affectedRows = jdbcTemplate.update(sql);
+                    affectedRows = targetJdbcTemplate.update(sql);
                     log.info("{} 실행 완료: {} 건 처리", queryType, affectedRows);
                     break;
                 case "CALL":
                     // 저장 프로시저 호출
-                    jdbcTemplate.execute(sql);
+                    targetJdbcTemplate.execute(sql);
                     log.info("저장 프로시저 호출 완료");
                     break;
                 case "BLOCK":
@@ -197,17 +203,17 @@ public class DbProcedureService {
                 case "PLPGSQL":
                     // PL/SQL 또는 PL/pgSQL 익명 블록 실행
                     // DO $$ ... $$ 형태 또는 DECLARE BEGIN END 블록 실행
-                    executeAnonymousBlock(sql);
+                    executeAnonymousBlock(targetJdbcTemplate, sql);
                     log.info("익명 블록(PL/SQL, PL/pgSQL) 실행 완료");
                     break;
                 case "SCRIPT":
                     // 여러 SQL 문을 순차적으로 실행 (세미콜론으로 구분)
-                    affectedRows = executeScript(sql);
+                    affectedRows = executeScript(targetJdbcTemplate, sql);
                     log.info("스크립트 실행 완료: 총 {} 건 처리", affectedRows);
                     break;
                 default:
                     // 기본: 단순 실행
-                    jdbcTemplate.execute(sql);
+                    targetJdbcTemplate.execute(sql);
                     log.info("SQL 실행 완료");
             }
 
@@ -263,11 +269,21 @@ public class DbProcedureService {
     }
 
     /**
+     * JdbcTemplate 결정 (connectionId 기반)
+     */
+    private JdbcTemplate resolveJdbcTemplate(String connectionId) {
+        if (connectionId == null || connectionId.isEmpty()) {
+            return jdbcTemplate;  // 기본 DataSource
+        }
+        return dynamicDataSourceService.getJdbcTemplate(connectionId);
+    }
+
+    /**
      * PL/pgSQL 또는 PL/SQL 익명 블록 실행
      * PostgreSQL: DO $$ DECLARE ... BEGIN ... END $$;
      * Oracle: DECLARE ... BEGIN ... END;
      */
-    private void executeAnonymousBlock(String sql) {
+    private void executeAnonymousBlock(JdbcTemplate targetJdbcTemplate, String sql) {
         String trimmedSql = sql.trim();
 
         // PostgreSQL DO 블록이 아니면 DO $$ ... $$ 로 감싸기
@@ -280,14 +296,14 @@ public class DbProcedureService {
         }
 
         log.debug("익명 블록 실행: \n{}", sql);
-        jdbcTemplate.execute(sql);
+        targetJdbcTemplate.execute(sql);
     }
 
     /**
      * 여러 SQL 문을 순차적으로 실행 (스크립트 모드)
      * 세미콜론으로 구분된 각 SQL을 개별 실행
      */
-    private int executeScript(String sql) {
+    private int executeScript(JdbcTemplate targetJdbcTemplate, String sql) {
         int totalAffected = 0;
 
         // 세미콜론으로 분리하되, 문자열 내부의 세미콜론은 제외
@@ -301,11 +317,11 @@ public class DbProcedureService {
 
             String upper = trimmed.toUpperCase();
             if (upper.startsWith("SELECT")) {
-                jdbcTemplate.queryForList(trimmed);
+                targetJdbcTemplate.queryForList(trimmed);
             } else if (upper.startsWith("INSERT") || upper.startsWith("UPDATE") || upper.startsWith("DELETE")) {
-                totalAffected += jdbcTemplate.update(trimmed);
+                totalAffected += targetJdbcTemplate.update(trimmed);
             } else {
-                jdbcTemplate.execute(trimmed);
+                targetJdbcTemplate.execute(trimmed);
             }
         }
 
