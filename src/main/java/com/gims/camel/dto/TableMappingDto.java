@@ -23,6 +23,17 @@ public class TableMappingDto {
     private String mappingName;
     private String sourceTable;
     private String targetTable;
+
+    // PK 컬럼 정보 (검증용)
+    private String pkColumn;
+    private String targetPkColumn;
+
+    // 기간 필터링용 날짜 컬럼
+    private String sourceDateColumn;
+
+    // 사용 여부
+    private String useYn;
+
     private LocalDateTime regDt;
     private LocalDateTime updDt;
 
@@ -36,6 +47,10 @@ public class TableMappingDto {
                 .mappingName(entity.getMappingName())
                 .sourceTable(entity.getSourceTable())
                 .targetTable(entity.getTargetTable())
+                .pkColumn(entity.getPkColumn())
+                .targetPkColumn(entity.getTargetPkColumn())
+                .sourceDateColumn(entity.getSourceDateColumn())
+                .useYn(entity.getUseYn())
                 .regDt(entity.getRegDt())
                 .updDt(entity.getUpdDt())
                 .build();
@@ -48,6 +63,10 @@ public class TableMappingDto {
                 .mappingName(this.mappingName)
                 .sourceTable(this.sourceTable)
                 .targetTable(this.targetTable)
+                .pkColumn(this.pkColumn)
+                .targetPkColumn(this.targetPkColumn)
+                .sourceDateColumn(this.sourceDateColumn)
+                .useYn(this.useYn != null ? this.useYn : "Y")
                 .build();
     }
 }

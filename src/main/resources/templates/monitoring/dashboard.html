@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>모듈 모니터링 - Camel Sync Manager</title>
+    <title>모듈 현황 - Camel Sync Manager</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
     <style>
@@ -12,6 +12,9 @@
         .sidebar a:hover, .sidebar a.active { color: #fff; background-color: #495057; }
         .module-card { transition: all 0.2s; }
         .module-card:hover { box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15); }
+        .filter-card { transition: all 0.2s; opacity: 0.7; }
+        .filter-card:hover { opacity: 1; transform: translateY(-2px); }
+        .filter-card.active { opacity: 1; box-shadow: 0 0 0 3px rgba(255,255,255,0.5); transform: translateY(-2px); }
     </style>
 </head>
 <body>
@@ -23,23 +26,23 @@
                 <h5 class="text-white">Camel Sync Manager</h5>
             </div>
             <ul class="nav flex-column">
+                <li class="nav-item"><small class="text-secondary px-3">Sync 모듈</small></li>
+                <li class="nav-item">
+                    <a class="nav-link active" th:href="@{/monitoring}"><i class="bi bi-activity me-2"></i>모듈 현황</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/monitoring/logs}"><i class="bi bi-exclamation-triangle me-2"></i>Sync 장애 로그</a>
+                </li>
+                <li class="nav-item mt-3"><small class="text-secondary px-3">프로시저</small></li>
                 <li class="nav-item">
                     <a class="nav-link" th:href="@{/procedure}"><i class="bi bi-play-circle me-2"></i>프로시저 관리</a>
                 </li>
                 <li class="nav-item">
+                    <a class="nav-link" th:href="@{/procedure/logs}"><i class="bi bi-journal-text me-2"></i>프로시저 실행 로그</a>
+                </li>
+                <li class="nav-item mt-3"><small class="text-secondary px-3">시스템</small></li>
+                <li class="nav-item">
                     <a class="nav-link" th:href="@{/connection}"><i class="bi bi-database me-2"></i>DB 연결 관리</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" th:href="@{/procedure/logs}"><i class="bi bi-journal-text me-2"></i>실행 로그</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link active" th:href="@{/monitoring}"><i class="bi bi-activity me-2"></i>모듈 모니터링</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" th:href="@{/monitoring/logs}"><i class="bi bi-exclamation-triangle me-2"></i>장애 로그</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" th:href="@{/mapping}"><i class="bi bi-diagram-3 me-2"></i>테이블 매핑</a>
                 </li>
             </ul>
         </nav>
@@ -47,16 +50,21 @@
         <!-- 메인 컨텐츠 -->
         <main class="col-md-10 ms-sm-auto px-4 py-3">
             <div class="d-flex justify-content-between align-items-center mb-4">
-                <h2><i class="bi bi-activity me-2"></i>모듈 모니터링 대시보드</h2>
-                <button class="btn btn-primary" onclick="refreshStatus()">
-                    <i class="bi bi-arrow-clockwise me-1"></i>지금 새로고침
-                </button>
+                <h2><i class="bi bi-activity me-2"></i>Sync 모듈 현황</h2>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-success" onclick="openAddModuleModal()">
+                        <i class="bi bi-plus-lg me-1"></i>모듈 추가
+                    </button>
+                    <button class="btn btn-primary" onclick="refreshStatus()">
+                        <i class="bi bi-arrow-clockwise me-1"></i>지금 새로고침
+                    </button>
+                </div>
             </div>
 
-            <!-- 요약 카드 -->
+            <!-- 요약 카드 (필터 기능) -->
             <div class="row mb-4">
                 <div class="col-md-3">
-                    <div class="card bg-primary text-white">
+                    <div class="card bg-primary text-white filter-card" style="cursor:pointer;" onclick="setFilter('all')">
                         <div class="card-body text-center">
                             <h6 class="card-title">전체 모듈</h6>
                             <h3 id="totalCount">0</h3>
@@ -64,23 +72,23 @@
                     </div>
                 </div>
                 <div class="col-md-3">
-                    <div class="card bg-success text-white">
+                    <div class="card bg-success text-white filter-card" style="cursor:pointer;" onclick="setFilter('active')">
                         <div class="card-body text-center">
-                            <h6 class="card-title">연결됨</h6>
-                            <h3 id="connectedCount">0</h3>
+                            <h6 class="card-title">활성</h6>
+                            <h3 id="activeCount">0</h3>
                         </div>
                     </div>
                 </div>
                 <div class="col-md-3">
-                    <div class="card bg-danger text-white">
+                    <div class="card bg-secondary text-white filter-card" style="cursor:pointer;" onclick="setFilter('inactive')">
                         <div class="card-body text-center">
-                            <h6 class="card-title">연결 끊김</h6>
-                            <h3 id="disconnectedCount">0</h3>
+                            <h6 class="card-title">비활성화</h6>
+                            <h3 id="inactiveCount">0</h3>
                         </div>
                     </div>
                 </div>
                 <div class="col-md-3">
-                    <div class="card bg-warning text-white">
+                    <div class="card bg-danger text-white filter-card" style="cursor:pointer;" onclick="setFilter('error')">
                         <div class="card-body text-center">
                             <h6 class="card-title">오류</h6>
                             <h3 id="errorCount">0</h3>
@@ -89,32 +97,184 @@
                 </div>
             </div>
 
+            <!-- 현재 필터 표시 -->
+            <div class="mb-3" id="filterIndicator" style="display:none;">
+                <span class="badge bg-dark fs-6">
+                    <i class="bi bi-funnel me-1"></i>
+                    <span id="filterLabel">전체</span>
+                    <button type="button" class="btn-close btn-close-white ms-2" style="font-size:0.6rem;" onclick="setFilter('all')"></button>
+                </span>
+            </div>
+
             <!-- 새로고침 바 -->
             <div class="card mb-4">
                 <div class="card-body d-flex justify-content-between align-items-center">
                     <small class="text-muted">마지막 업데이트: <span id="lastUpdate">-</span></small>
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" id="autoRefresh" checked>
-                        <label class="form-check-label" for="autoRefresh">자동 새로고침 (30초)</label>
+                    <div class="d-flex align-items-center gap-3">
+                        <!-- 뷰 모드 전환 -->
+                        <div class="btn-group btn-group-sm" role="group">
+                            <button type="button" class="btn btn-outline-secondary" id="btnCardView" onclick="setViewMode('card')" title="카드 뷰">
+                                <i class="bi bi-grid-3x2-gap"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary active" id="btnListView" onclick="setViewMode('list')" title="리스트 뷰">
+                                <i class="bi bi-list-ul"></i>
+                            </button>
+                        </div>
+                        <div class="form-check mb-0">
+                            <input class="form-check-input" type="checkbox" id="autoRefresh" checked>
+                            <label class="form-check-label" for="autoRefresh">자동 새로고침 (30초)</label>
+                        </div>
                     </div>
                 </div>
             </div>
 
+            <!-- 모듈 리스트 뷰 (테이블) -->
+            <div class="card mb-4" id="moduleListView">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:50px;">상태</th>
+                                <th>모듈명</th>
+                                <th>모듈 ID</th>
+                                <th>URL</th>
+                                <th class="text-center">응답시간</th>
+                                <th class="text-center">HTTP</th>
+                                <th>마지막 체크</th>
+                                <th class="text-center" style="width:120px;">관리</th>
+                            </tr>
+                        </thead>
+                        <tbody id="moduleListBody">
+                            <!-- 동적으로 생성 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
             <!-- 모듈 카드 그리드 -->
-            <div class="row row-cols-1 row-cols-lg-2 g-4" id="moduleGrid">
+            <div class="row row-cols-1 row-cols-lg-2 g-4" id="moduleCardView" style="display:none;">
                 <!-- 동적으로 생성 -->
             </div>
         </main>
     </div>
 </div>
 
+<!-- 모듈 추가 모달 -->
+<div class="modal fade" id="addModuleModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i>새 모듈 등록</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addModuleForm">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">모듈 ID <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="addModuleId" placeholder="module_id" required>
+                                <small class="text-muted">영문, 숫자, 언더스코어만 사용</small>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">모듈명 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="addModuleName" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">모듈 URL <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="addModuleUrl" placeholder="http://localhost:8080" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">스케줄 (Cron 표현식)</label>
+                                <input type="text" class="form-control font-monospace" id="addScheduleCron" placeholder="0 */5 * * * ?">
+                                <small class="text-muted">예: 0 */5 * * * ? (5분마다)</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">설명</label>
+                                <textarea class="form-control" id="addModuleDesc" rows="3"></textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">담당자</label>
+                                <input type="text" class="form-control" id="addManagerName">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">담당자 이메일</label>
+                                <input type="email" class="form-control" id="addManagerEmail">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">타임아웃 (분)</label>
+                                <input type="number" class="form-control" id="addTimeoutMinutes" min="1" max="1440" value="60">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 동기화 기간 설정 -->
+                    <hr class="my-3">
+                    <h6 class="mb-3"><i class="bi bi-calendar-range me-2"></i>동기화 기간 설정</h6>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">기간 모드</label>
+                                <select class="form-select" id="addSyncPeriodMode" onchange="toggleAddPeriodFields()">
+                                    <option value="RELATIVE">상대적 시간 (현재 기준 N시간 전)</option>
+                                    <option value="ABSOLUTE">절대적 기간 (시작~종료 지정)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3" id="addRelativePeriodFields">
+                                <label class="form-label">동기화 범위 (시간)</label>
+                                <input type="number" class="form-control" id="addSyncHoursBefore" min="1" value="24">
+                                <small class="text-muted">현재 시간 기준 N시간 전 데이터를 동기화</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row" id="addAbsolutePeriodFields" style="display:none;">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">시작일시</label>
+                                <input type="datetime-local" class="form-control" id="addSyncStartDt">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">종료일시</label>
+                                <input type="datetime-local" class="form-control" id="addSyncEndDt">
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">취소</button>
+                <button type="button" class="btn btn-success" onclick="saveNewModule()">
+                    <i class="bi bi-check-lg me-1"></i>등록
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script th:inline="javascript">
     let autoRefreshInterval = null;
+    let addModuleModal = null;
+    let currentFilter = 'all';
+    let currentViewMode = 'list';
+    let allModulesData = [];
     const contextPath = /*[[@{/}]]*/ '/';
     const initialModules = /*[[${modules}]]*/ [];
 
     document.addEventListener('DOMContentLoaded', function() {
+        addModuleModal = new bootstrap.Modal(document.getElementById('addModuleModal'));
+
+        // 저장된 뷰 모드 복원
+        const savedViewMode = localStorage.getItem('moduleViewMode') || 'list';
+        setViewMode(savedViewMode);
+
+        setFilter('all');
         refreshStatus();
         setupAutoRefresh();
     });
@@ -144,11 +304,18 @@
     }
 
     function refreshStatus() {
+        // 먼저 활성 모듈 상태 체크 (캐시 업데이트)
         fetch(contextPath + 'api/monitoring/status/check', { method: 'POST' })
             .then(response => response.json())
             .then(result => {
+                // 체크 후 전체 모듈 (비활성화 포함) 조회
+                return fetch(contextPath + 'api/monitoring/status/all');
+            })
+            .then(response => response.json())
+            .then(result => {
                 if (result.success) {
-                    updateDashboard(result.data);
+                    allModulesData = result.data;
+                    updateDashboard();
                 }
             })
             .catch(error => console.error('API 호출 실패:', error))
@@ -157,39 +324,235 @@
             });
     }
 
-    function updateDashboard(statusList) {
-        const total = statusList.length;
-        const connected = statusList.filter(s => s.status === 'CONNECTED').length;
-        const disconnected = statusList.filter(s => s.status === 'DISCONNECTED').length;
-        const error = statusList.filter(s => s.status === 'ERROR').length;
+    function updateDashboard() {
+        // 통계 계산
+        const stats = calculateStats(allModulesData);
+        document.getElementById('totalCount').textContent = stats.total;
+        document.getElementById('activeCount').textContent = stats.active;
+        document.getElementById('inactiveCount').textContent = stats.inactive;
+        document.getElementById('errorCount').textContent = stats.error;
 
-        document.getElementById('totalCount').textContent = total;
-        document.getElementById('connectedCount').textContent = connected;
-        document.getElementById('disconnectedCount').textContent = disconnected;
-        document.getElementById('errorCount').textContent = error;
+        // 필터링된 모듈 목록
+        const filteredModules = filterModules(allModulesData, currentFilter);
 
-        const grid = document.getElementById('moduleGrid');
-        grid.innerHTML = '';
+        // 리스트 뷰 렌더링
+        const listBody = document.getElementById('moduleListBody');
+        listBody.innerHTML = '';
 
-        statusList.forEach(status => {
-            grid.innerHTML += createModuleCard(status);
-        });
+        // 카드 뷰 렌더링
+        const cardGrid = document.getElementById('moduleCardView');
+        cardGrid.innerHTML = '';
+
+        if (filteredModules.length === 0) {
+            listBody.innerHTML = `
+                <tr>
+                    <td colspan="8" class="text-center text-muted py-5">
+                        <i class="bi bi-inbox display-4"></i>
+                        <p class="mt-2 mb-0">해당 상태의 모듈이 없습니다.</p>
+                    </td>
+                </tr>
+            `;
+            cardGrid.innerHTML = `
+                <div class="col-12">
+                    <div class="text-center text-muted py-5">
+                        <i class="bi bi-inbox display-4"></i>
+                        <p class="mt-2">해당 상태의 모듈이 없습니다.</p>
+                    </div>
+                </div>
+            `;
+        } else {
+            filteredModules.forEach(status => {
+                listBody.innerHTML += createModuleRow(status);
+                cardGrid.innerHTML += createModuleCard(status);
+            });
+        }
     }
 
-    function createModuleCard(status) {
-        const statusClass = status.status === 'CONNECTED' ? 'success' : (status.status === 'DISCONNECTED' ? 'danger' : (status.status === 'ERROR' ? 'warning' : 'secondary'));
-        const statusText = getStatusText(status.status);
+    function setViewMode(mode) {
+        currentViewMode = mode;
+        localStorage.setItem('moduleViewMode', mode);
+
+        const listView = document.getElementById('moduleListView');
+        const cardView = document.getElementById('moduleCardView');
+        const btnList = document.getElementById('btnListView');
+        const btnCard = document.getElementById('btnCardView');
+
+        if (mode === 'list') {
+            listView.style.display = 'block';
+            cardView.style.display = 'none';
+            btnList.classList.add('active');
+            btnCard.classList.remove('active');
+        } else {
+            listView.style.display = 'none';
+            cardView.style.display = 'flex';
+            btnList.classList.remove('active');
+            btnCard.classList.add('active');
+        }
+    }
+
+    function createModuleRow(status) {
+        let statusClass, statusText, statusIcon;
+
+        if (status.status === 'INACTIVE' || status.useYn === 'N') {
+            statusClass = 'secondary';
+            statusText = '비활성화';
+            statusIcon = 'pause-circle';
+        } else if (status.status === 'CONNECTED') {
+            statusClass = 'success';
+            statusText = '연결됨';
+            statusIcon = 'check-circle-fill';
+        } else if (status.status === 'DISCONNECTED') {
+            statusClass = 'danger';
+            statusText = '끊김';
+            statusIcon = 'x-circle-fill';
+        } else if (status.status === 'ERROR') {
+            statusClass = 'warning';
+            statusText = '오류';
+            statusIcon = 'exclamation-triangle-fill';
+        } else {
+            statusClass = 'secondary';
+            statusText = '알수없음';
+            statusIcon = 'question-circle';
+        }
+
+        const isInactive = status.status === 'INACTIVE' || status.useYn === 'N';
         const responseTime = status.responseTimeMs ? status.responseTimeMs + 'ms' : '-';
         const lastCheck = status.lastCheckDt ? formatDateTime(status.lastCheckDt) : '-';
 
         return `
+            <tr class="${isInactive ? 'table-light text-muted' : ''}">
+                <td class="text-center">
+                    <i class="bi bi-${statusIcon} text-${statusClass}" title="${statusText}"></i>
+                </td>
+                <td>
+                    <strong>${status.moduleName || '-'}</strong>
+                    ${status.errorMessage ? `<br><small class="text-danger"><i class="bi bi-exclamation-circle me-1"></i>${status.errorMessage}</small>` : ''}
+                </td>
+                <td><code class="small">${status.moduleId}</code></td>
+                <td><span class="font-monospace small">${status.moduleUrl || '-'}</span></td>
+                <td class="text-center">${isInactive ? '-' : responseTime}</td>
+                <td class="text-center">${isInactive ? '-' : (status.httpStatusCode || '-')}</td>
+                <td class="small">${isInactive ? '-' : lastCheck}</td>
+                <td class="text-center">
+                    <div class="btn-group btn-group-sm">
+                        ${isInactive ? `
+                        <button class="btn btn-outline-success btn-sm" onclick="activateModule('${status.moduleId}')" title="활성화">
+                            <i class="bi bi-play-circle"></i>
+                        </button>
+                        ` : `
+                        <button class="btn btn-outline-secondary btn-sm" onclick="checkModule('${status.moduleId}')" title="상태체크">
+                            <i class="bi bi-arrow-repeat"></i>
+                        </button>
+                        `}
+                        <a href="${contextPath}monitoring/${status.moduleId}" class="btn btn-outline-primary btn-sm" title="상세보기">
+                            <i class="bi bi-eye"></i>
+                        </a>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }
+
+    function calculateStats(modules) {
+        let total = modules.length;
+        let active = 0;
+        let inactive = 0;
+        let error = 0;
+
+        modules.forEach(m => {
+            if (m.status === 'INACTIVE' || m.useYn === 'N') {
+                inactive++;
+            } else if (m.status === 'CONNECTED') {
+                active++;
+            } else if (m.status === 'DISCONNECTED' || m.status === 'ERROR') {
+                error++;
+            }
+        });
+
+        return { total, active, inactive, error };
+    }
+
+    function filterModules(modules, filter) {
+        if (filter === 'all') return modules;
+
+        return modules.filter(m => {
+            if (filter === 'active') {
+                return m.status === 'CONNECTED' && m.useYn !== 'N';
+            } else if (filter === 'inactive') {
+                return m.status === 'INACTIVE' || m.useYn === 'N';
+            } else if (filter === 'error') {
+                return (m.status === 'DISCONNECTED' || m.status === 'ERROR') && m.useYn !== 'N';
+            }
+            return true;
+        });
+    }
+
+    function setFilter(filter) {
+        currentFilter = filter;
+
+        // 필터 카드 활성화 상태 업데이트
+        document.querySelectorAll('.filter-card').forEach((card, index) => {
+            card.classList.remove('active');
+            const filterMap = ['all', 'active', 'inactive', 'error'];
+            if (filterMap[index] === filter) {
+                card.classList.add('active');
+            }
+        });
+
+        // 필터 인디케이터 표시
+        const filterIndicator = document.getElementById('filterIndicator');
+        const filterLabel = document.getElementById('filterLabel');
+
+        if (filter === 'all') {
+            filterIndicator.style.display = 'none';
+        } else {
+            filterIndicator.style.display = 'block';
+            const labels = {
+                'active': '활성 모듈만 표시',
+                'inactive': '비활성화 모듈만 표시',
+                'error': '오류 모듈만 표시'
+            };
+            filterLabel.textContent = labels[filter] || filter;
+        }
+
+        // 데이터가 있으면 다시 렌더링
+        if (allModulesData.length > 0) {
+            updateDashboard();
+        }
+    }
+
+    function createModuleCard(status) {
+        let statusClass, statusText;
+
+        if (status.status === 'INACTIVE' || status.useYn === 'N') {
+            statusClass = 'secondary';
+            statusText = '비활성화';
+        } else if (status.status === 'CONNECTED') {
+            statusClass = 'success';
+            statusText = '연결됨';
+        } else if (status.status === 'DISCONNECTED') {
+            statusClass = 'danger';
+            statusText = '연결 끊김';
+        } else if (status.status === 'ERROR') {
+            statusClass = 'warning';
+            statusText = '오류';
+        } else {
+            statusClass = 'secondary';
+            statusText = '알 수 없음';
+        }
+
+        const responseTime = status.responseTimeMs ? status.responseTimeMs + 'ms' : '-';
+        const lastCheck = status.lastCheckDt ? formatDateTime(status.lastCheckDt) : '-';
+        const isInactive = status.status === 'INACTIVE' || status.useYn === 'N';
+
+        return `
             <div class="col">
-                <div class="card module-card h-100">
-                    <div class="card-header d-flex justify-content-between align-items-center">
-                        <strong>${status.moduleName || status.moduleId}</strong>
+                <div class="card module-card h-100 ${isInactive ? 'border-secondary' : ''}">
+                    <div class="card-header d-flex justify-content-between align-items-center ${isInactive ? 'bg-light' : ''}">
+                        <strong class="${isInactive ? 'text-muted' : ''}">${status.moduleName || status.moduleId}</strong>
                         <span class="badge bg-${statusClass}">${statusText}</span>
                     </div>
-                    <div class="card-body">
+                    <div class="card-body ${isInactive ? 'bg-light' : ''}">
                         <p class="text-muted small mb-2"><code>${status.moduleId}</code></p>
                         <div class="small mb-2">
                             <i class="bi bi-link-45deg me-1"></i>
@@ -200,22 +563,33 @@
                             <i class="bi bi-exclamation-circle me-1"></i>${status.errorMessage}
                         </div>
                         ` : ''}
+                        ${isInactive ? `
+                        <div class="alert alert-secondary py-1 px-2 small mb-2">
+                            <i class="bi bi-pause-circle me-1"></i>비활성화된 모듈입니다
+                        </div>
+                        ` : ''}
                         <div class="row text-center">
                             <div class="col-6">
                                 <div class="text-muted small">응답 시간</div>
-                                <div class="fw-bold">${responseTime}</div>
+                                <div class="fw-bold">${isInactive ? '-' : responseTime}</div>
                             </div>
                             <div class="col-6">
                                 <div class="text-muted small">HTTP 상태</div>
-                                <div class="fw-bold">${status.httpStatusCode || '-'}</div>
+                                <div class="fw-bold">${isInactive ? '-' : (status.httpStatusCode || '-')}</div>
                             </div>
                         </div>
                     </div>
                     <div class="card-footer bg-transparent">
                         <div class="btn-group btn-group-sm w-100">
+                            ${isInactive ? `
+                            <button class="btn btn-outline-success" onclick="activateModule('${status.moduleId}')">
+                                <i class="bi bi-play-circle"></i> 활성화
+                            </button>
+                            ` : `
                             <button class="btn btn-outline-secondary" onclick="checkModule('${status.moduleId}')">
                                 <i class="bi bi-arrow-repeat"></i> 체크
                             </button>
+                            `}
                             <a href="${contextPath}monitoring/${status.moduleId}" class="btn btn-outline-primary">
                                 <i class="bi bi-eye"></i> 상세
                             </a>
@@ -239,20 +613,93 @@
             .catch(error => alert('API 호출 실패: ' + error));
     }
 
-    function getStatusText(status) {
-        const statusMap = {
-            'CONNECTED': '연결됨',
-            'DISCONNECTED': '연결 끊김',
-            'ERROR': '오류',
-            'UNKNOWN': '알 수 없음'
-        };
-        return statusMap[status] || status || '알 수 없음';
+    function activateModule(moduleId) {
+        if (!confirm('이 모듈을 활성화하시겠습니까?')) {
+            return;
+        }
+
+        fetch(`${contextPath}api/monitoring/module/${moduleId}/toggle?activate=true`, {
+            method: 'PUT'
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                alert('모듈이 활성화되었습니다.');
+                refreshStatus();
+            } else {
+                alert('활성화 실패: ' + result.message);
+            }
+        })
+        .catch(error => alert('API 호출 실패: ' + error));
     }
 
     function formatDateTime(dateTimeStr) {
         if (!dateTimeStr) return '-';
         const dt = new Date(dateTimeStr);
         return dt.toLocaleString('ko-KR');
+    }
+
+    // ==================== 모듈 추가 ====================
+
+    function openAddModuleModal() {
+        document.getElementById('addModuleForm').reset();
+        toggleAddPeriodFields();
+        addModuleModal.show();
+    }
+
+    function toggleAddPeriodFields() {
+        const mode = document.getElementById('addSyncPeriodMode').value;
+        const relativeFields = document.getElementById('addRelativePeriodFields');
+        const absoluteFields = document.getElementById('addAbsolutePeriodFields');
+
+        if (mode === 'RELATIVE') {
+            relativeFields.style.display = 'block';
+            absoluteFields.style.display = 'none';
+        } else {
+            relativeFields.style.display = 'none';
+            absoluteFields.style.display = 'flex';
+        }
+    }
+
+    function saveNewModule() {
+        const form = document.getElementById('addModuleForm');
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
+        }
+
+        const data = {
+            moduleId: document.getElementById('addModuleId').value,
+            moduleName: document.getElementById('addModuleName').value,
+            moduleUrl: document.getElementById('addModuleUrl').value,
+            scheduleCron: document.getElementById('addScheduleCron').value || null,
+            moduleDesc: document.getElementById('addModuleDesc').value || null,
+            managerName: document.getElementById('addManagerName').value || null,
+            managerEmail: document.getElementById('addManagerEmail').value || null,
+            timeoutMinutes: parseInt(document.getElementById('addTimeoutMinutes').value) || 60,
+            useYn: 'Y',
+            syncPeriodMode: document.getElementById('addSyncPeriodMode').value,
+            syncHoursBefore: parseInt(document.getElementById('addSyncHoursBefore').value) || 24,
+            syncStartDt: document.getElementById('addSyncStartDt').value || null,
+            syncEndDt: document.getElementById('addSyncEndDt').value || null
+        };
+
+        fetch(`${contextPath}api/monitoring/module`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                alert('모듈이 등록되었습니다.');
+                addModuleModal.hide();
+                refreshStatus();
+            } else {
+                alert('등록 실패: ' + result.message);
+            }
+        })
+        .catch(error => alert('API 호출 실패: ' + error));
     }
 </script>
 </body>

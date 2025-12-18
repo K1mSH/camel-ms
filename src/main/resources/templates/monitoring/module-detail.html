@@ -21,23 +21,23 @@
                 <h5 class="text-white">Camel Sync Manager</h5>
             </div>
             <ul class="nav flex-column">
+                <li class="nav-item"><small class="text-secondary px-3">Sync 모듈</small></li>
+                <li class="nav-item">
+                    <a class="nav-link active" th:href="@{/monitoring}"><i class="bi bi-activity me-2"></i>모듈 현황</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/monitoring/logs}"><i class="bi bi-exclamation-triangle me-2"></i>Sync 장애 로그</a>
+                </li>
+                <li class="nav-item mt-3"><small class="text-secondary px-3">프로시저</small></li>
                 <li class="nav-item">
                     <a class="nav-link" th:href="@{/procedure}"><i class="bi bi-play-circle me-2"></i>프로시저 관리</a>
                 </li>
                 <li class="nav-item">
+                    <a class="nav-link" th:href="@{/procedure/logs}"><i class="bi bi-journal-text me-2"></i>프로시저 실행 로그</a>
+                </li>
+                <li class="nav-item mt-3"><small class="text-secondary px-3">시스템</small></li>
+                <li class="nav-item">
                     <a class="nav-link" th:href="@{/connection}"><i class="bi bi-database me-2"></i>DB 연결 관리</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" th:href="@{/procedure/logs}"><i class="bi bi-journal-text me-2"></i>실행 로그</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link active" th:href="@{/monitoring}"><i class="bi bi-activity me-2"></i>모듈 모니터링</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" th:href="@{/monitoring/logs}"><i class="bi bi-exclamation-triangle me-2"></i>장애 로그</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" th:href="@{/mapping}"><i class="bi bi-diagram-3 me-2"></i>테이블 매핑</a>
                 </li>
             </ul>
         </nav>
@@ -50,12 +50,32 @@
                     <small class="text-muted" th:text="${module.moduleId}">module_id</small>
                 </div>
                 <div class="d-flex gap-2">
+                    <button class="btn btn-success" onclick="executeSync()">
+                        <i class="bi bi-play-fill me-1"></i>동기화 실행
+                    </button>
+                    <button class="btn btn-outline-success" onclick="openCustomExecuteModal()">
+                        <i class="bi bi-calendar-range me-1"></i>기간 지정 실행
+                    </button>
+                    <button class="btn btn-info text-white" onclick="executeValidation()">
+                        <i class="bi bi-check2-square me-1"></i>검증 실행
+                    </button>
                     <button class="btn btn-primary" onclick="checkStatus()">
                         <i class="bi bi-arrow-repeat me-1"></i>상태 체크
                     </button>
-                    <a th:href="@{/mapping/{id}(id=${module.moduleId})}" class="btn btn-outline-secondary">
-                        <i class="bi bi-diagram-3 me-1"></i>매핑 설정
-                    </a>
+                    <button class="btn btn-warning" onclick="openEditModal()">
+                        <i class="bi bi-pencil me-1"></i>설정 수정
+                    </button>
+                    <!-- 활성화/비활성화 버튼 -->
+                    <button th:if="${module.useYn == 'Y'}" class="btn btn-secondary" onclick="toggleModule(false)">
+                        <i class="bi bi-pause-circle me-1"></i>비활성화
+                    </button>
+                    <button th:if="${module.useYn == 'N'}" class="btn btn-success" onclick="toggleModule(true)">
+                        <i class="bi bi-play-circle me-1"></i>활성화
+                    </button>
+                    <!-- 삭제 버튼 -->
+                    <button class="btn btn-danger" onclick="deleteModule()">
+                        <i class="bi bi-trash me-1"></i>삭제
+                    </button>
                     <a th:href="@{/monitoring}" class="btn btn-outline-secondary">
                         <i class="bi bi-arrow-left me-1"></i>목록으로
                     </a>
@@ -96,6 +116,265 @@
                     <div th:if="${currentStatus.errorMessage}" class="alert alert-danger">
                         <i class="bi bi-exclamation-circle me-1"></i>
                         <span th:text="${currentStatus.errorMessage}">에러 메시지</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 모듈 설정 정보 -->
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-gear me-2"></i>모듈 설정</span>
+                    <span class="badge" th:classappend="${module.useYn == 'Y' ? 'bg-success' : 'bg-secondary'}"
+                          th:text="${module.useYn == 'Y' ? '사용' : '미사용'}">사용</span>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label text-muted small">모듈명</label>
+                                <div th:text="${module.moduleName}">-</div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label text-muted small">설명</label>
+                                <div th:text="${module.moduleDesc ?: '-'}">-</div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label text-muted small">스케줄 (Cron)</label>
+                                <div class="font-monospace" th:text="${module.scheduleCron ?: '-'}">-</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label text-muted small">담당자</label>
+                                <div th:text="${module.managerName ?: '-'}">-</div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label text-muted small">담당자 이메일</label>
+                                <div th:text="${module.managerEmail ?: '-'}">-</div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label text-muted small">타임아웃 (분)</label>
+                                <div th:text="${module.timeoutMinutes ?: 60}">60</div>
+                            </div>
+                        </div>
+                    </div>
+                    <hr class="my-3">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label text-muted small">동기화 기간 모드</label>
+                                <div>
+                                    <span th:if="${module.syncPeriodMode == 'RELATIVE' or module.syncPeriodMode == null}" class="badge bg-info">상대적 시간</span>
+                                    <span th:if="${module.syncPeriodMode == 'ABSOLUTE'}" class="badge bg-warning">절대적 기간</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3" th:if="${module.syncPeriodMode == 'RELATIVE' or module.syncPeriodMode == null}">
+                                <label class="form-label text-muted small">동기화 범위</label>
+                                <div>현재 기준 <strong th:text="${module.syncHoursBefore ?: 24}">24</strong>시간 전</div>
+                            </div>
+                            <div class="mb-3" th:if="${module.syncPeriodMode == 'ABSOLUTE'}">
+                                <label class="form-label text-muted small">동기화 기간</label>
+                                <div>
+                                    <span th:text="${module.syncStartDt != null ? #temporals.format(module.syncStartDt, 'yyyy-MM-dd HH:mm') : '-'}">-</span>
+                                    ~
+                                    <span th:text="${module.syncEndDt != null ? #temporals.format(module.syncEndDt, 'yyyy-MM-dd HH:mm') : '-'}">-</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 테이블 매핑 목록 -->
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-diagram-3 me-2"></i>테이블 매핑 설정</span>
+                    <div>
+                        <span class="badge bg-info me-2" th:text="${#lists.size(tableMappings)} + '개 테이블'">0개 테이블</span>
+                        <button class="btn btn-sm btn-primary" onclick="openAddMappingModal()">
+                            <i class="bi bi-plus-lg me-1"></i>테이블 매핑 추가
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body p-0" th:if="${!tableMappings.isEmpty()}">
+                    <!-- 테이블 매핑 아코디언 -->
+                    <div class="accordion" id="tableMappingAccordion">
+                        <div class="accordion-item" th:each="mapping, iter : ${tableMappings}">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button"
+                                        th:attr="data-bs-toggle='collapse', data-bs-target='#collapse' + ${mapping.tableMappingId}">
+                                    <div class="d-flex align-items-center gap-3 w-100 me-3">
+                                        <span class="badge bg-secondary" th:text="${iter.index + 1}">#</span>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="badge bg-primary font-monospace" th:text="${mapping.sourceTable}">SOURCE</span>
+                                            <i class="bi bi-arrow-right text-muted"></i>
+                                            <span class="badge bg-success font-monospace" th:text="${mapping.targetTable}">TARGET</span>
+                                        </div>
+                                        <span class="text-muted small ms-auto" th:text="${mapping.mappingName ?: ''}"></span>
+                                    </div>
+                                </button>
+                            </h2>
+                            <div th:id="'collapse' + ${mapping.tableMappingId}" class="accordion-collapse collapse"
+                                 data-bs-parent="#tableMappingAccordion">
+                                <div class="accordion-body">
+                                    <!-- 테이블 매핑 정보 -->
+                                    <div class="row mb-3">
+                                        <div class="col-md-5">
+                                            <div class="card bg-light">
+                                                <div class="card-body py-2">
+                                                    <small class="text-muted">Source Table</small>
+                                                    <div class="font-monospace fw-bold text-primary" th:text="${mapping.sourceTable}">-</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-2 d-flex align-items-center justify-content-center">
+                                            <i class="bi bi-arrow-right fs-4 text-muted"></i>
+                                        </div>
+                                        <div class="col-md-5">
+                                            <div class="card bg-light">
+                                                <div class="card-body py-2">
+                                                    <small class="text-muted">Target Table</small>
+                                                    <div class="font-monospace fw-bold text-success" th:text="${mapping.targetTable}">-</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- 컬럼 매핑 테이블 -->
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <h6 class="mb-0"><i class="bi bi-list-columns me-1"></i>컬럼 매핑</h6>
+                                    </div>
+                                    <div class="table-responsive">
+                                        <table class="table table-sm table-bordered mb-0">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th style="width:30px">#</th>
+                                                    <th>Source 컬럼</th>
+                                                    <th style="width:100px">타입</th>
+                                                    <th style="width:40px"></th>
+                                                    <th>Target 컬럼</th>
+                                                    <th style="width:100px">타입</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody th:id="'columnList_' + ${mapping.tableMappingId}">
+                                                <tr>
+                                                    <td colspan="6" class="text-center text-muted py-3">
+                                                        <i class="bi bi-arrow-repeat me-1"></i>로딩 중...
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+
+                                    <!-- 테이블 매핑 관리 버튼 -->
+                                    <div class="mt-3 pt-3 border-top d-flex justify-content-between">
+                                        <div>
+                                            <small class="text-muted me-3">
+                                                등록일: <span th:text="${mapping.regDt != null ? #temporals.format(mapping.regDt, 'yyyy-MM-dd HH:mm') : '-'}">-</span>
+                                            </small>
+                                            <button class="btn btn-sm btn-info text-white"
+                                                    th:data-mapping-id="${mapping.tableMappingId}"
+                                                    th:data-source="${mapping.sourceTable}"
+                                                    th:data-target="${mapping.targetTable}"
+                                                    onclick="openAdvancedColumnMappingFromBtn(this)">
+                                                <i class="bi bi-diagram-3 me-1"></i>컬럼 매핑 상세
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body text-center text-muted py-5" th:if="${tableMappings.isEmpty()}">
+                    <i class="bi bi-diagram-3 display-4"></i>
+                    <p class="mt-2 mb-3">테이블 매핑이 없습니다.<br>Source-Target 테이블 간 매핑을 추가하세요.</p>
+                    <button class="btn btn-primary" onclick="openAddMappingModal()">
+                        <i class="bi bi-plus-lg me-1"></i>테이블 매핑 추가
+                    </button>
+                </div>
+            </div>
+
+            <!-- 최근 검증 결과 -->
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-check2-square me-2"></i>Sync 검증 결과</span>
+                    <div class="d-flex align-items-center gap-2">
+                        <span th:if="${latestValidation != null}" class="badge"
+                              th:classappend="${latestValidation.validationResult == 'SUCCESS' ? 'bg-success' : (latestValidation.validationResult == 'PARTIAL' ? 'bg-warning' : 'bg-danger')}"
+                              th:text="${latestValidation.validationResult}">-</span>
+                        <button class="btn btn-sm btn-info text-white" onclick="executeValidation()">
+                            <i class="bi bi-play-fill me-1"></i>검증 실행
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body" id="validationResultArea">
+                    <div th:if="${latestValidation != null}">
+                        <div class="row text-center mb-3">
+                            <div class="col-md-3">
+                                <div class="text-muted small">Source 건수</div>
+                                <div class="fw-bold fs-5" th:text="${latestValidation.sourceCount ?: '-'}">-</div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="text-muted small">Target 건수</div>
+                                <div class="fw-bold fs-5" th:text="${latestValidation.targetCount ?: '-'}">-</div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="text-muted small">건수 일치</div>
+                                <span class="badge fs-6" th:classappend="${latestValidation.countMatch ? 'bg-success' : 'bg-danger'}"
+                                      th:text="${latestValidation.countMatch ? 'Y' : 'N'}">-</span>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="text-muted small">ID 일치</div>
+                                <span class="badge fs-6" th:classappend="${latestValidation.idMatch ? 'bg-success' : 'bg-danger'}"
+                                      th:text="${latestValidation.idMatch ? 'Y' : 'N'}">-</span>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <small class="text-muted">테이블:</small>
+                                <span th:text="${latestValidation.sourceTable}">-</span>
+                                <i class="bi bi-arrow-right mx-1"></i>
+                                <span th:text="${latestValidation.targetTable}">-</span>
+                            </div>
+                            <div class="col-md-6 text-end">
+                                <small class="text-muted">검증 시간:</small>
+                                <span th:text="${latestValidation.validationDt != null ? #temporals.format(latestValidation.validationDt, 'yyyy-MM-dd HH:mm:ss') : '-'}">-</span>
+                            </div>
+                        </div>
+                        <div th:if="${latestValidation.missingIdsCount != null and latestValidation.missingIdsCount > 0}" class="alert alert-warning mt-3 mb-0">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <i class="bi bi-exclamation-triangle me-1"></i>
+                                    누락된 ID: <strong th:text="${latestValidation.missingIdsCount}">0</strong>건
+                                </div>
+                                <button class="btn btn-sm btn-outline-warning" onclick="showMissingIds()">
+                                    <i class="bi bi-list me-1"></i>누락 ID 보기
+                                </button>
+                            </div>
+                            <!-- 누락 ID 목록 (숨김) -->
+                            <div id="missingIdsList" class="mt-3" style="display:none;">
+                                <div class="bg-light p-3 rounded">
+                                    <h6 class="mb-2">누락된 ID 목록 (최대 500개)</h6>
+                                    <small class="text-muted d-block mb-2">
+                                        아래 ID들이 Source에는 존재하지만 Target에서 찾을 수 없습니다.
+                                        이 데이터를 재동기화하거나 수동으로 처리해야 합니다.
+                                    </small>
+                                    <textarea class="form-control font-monospace" rows="5" readonly
+                                              th:text="${latestValidation.missingIdsJson}"></textarea>
+                                    <button class="btn btn-sm btn-secondary mt-2" onclick="copyMissingIds()">
+                                        <i class="bi bi-clipboard me-1"></i>클립보드에 복사
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div th:if="${latestValidation == null}" class="text-center text-muted py-4">
+                        <i class="bi bi-clipboard-check display-4"></i>
+                        <p class="mt-2">검증 결과가 없습니다.</p>
+                        <p class="small">위의 [검증 실행] 버튼을 클릭하여 Source와 Target 간 데이터 정합성을 확인하세요.</p>
                     </div>
                 </div>
             </div>
@@ -144,10 +423,793 @@
     </div>
 </div>
 
+<!-- 수정 모달 -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-pencil me-2"></i>모듈 설정 수정</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editForm">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">모듈명 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="editModuleName" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">모듈 URL <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="editModuleUrl" placeholder="http://localhost:8080" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">스케줄 (Cron 표현식)</label>
+                                <input type="text" class="form-control font-monospace" id="editScheduleCron" placeholder="0 */5 * * * ?">
+                                <small class="text-muted">예: 0 */5 * * * ? (5분마다), 0 0 2 * * ? (매일 새벽 2시)</small>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">사용 여부</label>
+                                <select class="form-select" id="editUseYn">
+                                    <option value="Y">사용</option>
+                                    <option value="N">미사용</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">설명</label>
+                                <textarea class="form-control" id="editModuleDesc" rows="3"></textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">담당자</label>
+                                <input type="text" class="form-control" id="editManagerName">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">담당자 이메일</label>
+                                <input type="email" class="form-control" id="editManagerEmail">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">타임아웃 (분)</label>
+                                <input type="number" class="form-control" id="editTimeoutMinutes" min="1" max="1440" value="60">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- DB 연결 설정 (검증용) -->
+                    <hr class="my-3">
+                    <h6 class="mb-3"><i class="bi bi-database me-2"></i>DB 연결 설정 (검증용)</h6>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Source DB 연결</label>
+                                <select class="form-select" id="editSourceConnectionId">
+                                    <option value="">-- 선택 --</option>
+                                </select>
+                                <small class="text-muted">검증 시 Source 데이터를 조회할 DB</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Target DB 연결</label>
+                                <select class="form-select" id="editTargetConnectionId">
+                                    <option value="">-- 선택 --</option>
+                                </select>
+                                <small class="text-muted">검증 시 Target 데이터를 조회할 DB</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 동기화 기간 설정 -->
+                    <hr class="my-3">
+                    <h6 class="mb-3"><i class="bi bi-calendar-range me-2"></i>동기화 기간 설정</h6>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">기간 모드</label>
+                                <select class="form-select" id="editSyncPeriodMode" onchange="togglePeriodFields()">
+                                    <option value="RELATIVE">상대적 시간 (현재 기준 N시간 전)</option>
+                                    <option value="ABSOLUTE">절대적 기간 (시작~종료 지정)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3" id="relativePeriodFields">
+                                <label class="form-label">동기화 범위 (시간)</label>
+                                <input type="number" class="form-control" id="editSyncHoursBefore" min="1" value="24">
+                                <small class="text-muted">현재 시간 기준 N시간 전 데이터를 동기화</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row" id="absolutePeriodFields" style="display:none;">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">시작일시</label>
+                                <input type="datetime-local" class="form-control" id="editSyncStartDt">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">종료일시</label>
+                                <input type="datetime-local" class="form-control" id="editSyncEndDt">
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">취소</button>
+                <button type="button" class="btn btn-primary" onclick="saveModule()">
+                    <i class="bi bi-check-lg me-1"></i>저장
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 테이블 매핑 추가/수정 모달 -->
+<div class="modal fade" id="addMappingModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="tableMappingModalTitle"><i class="bi bi-diagram-3 me-2"></i>테이블 매핑 추가</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <!-- 하위 모듈 테이블 선택 옵션 -->
+                <div class="alert alert-info mb-4">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="useSubModuleTables" checked onchange="toggleTableInputMode()">
+                        <label class="form-check-label" for="useSubModuleTables">
+                            <i class="bi bi-cloud-download me-1"></i>하위 모듈에서 테이블 목록 가져오기
+                        </label>
+                    </div>
+                    <small class="text-muted d-block mt-1">
+                        활성화하면 하위 모듈의 Source/Target DB에서 테이블 목록을 조회하여 선택할 수 있습니다.
+                    </small>
+                </div>
+
+                <form id="addMappingForm">
+                    <input type="hidden" id="tableMappingId">
+                    <div class="mb-3">
+                        <label class="form-label">매핑명</label>
+                        <input type="text" class="form-control" id="mappingName" placeholder="매핑 설명을 입력하세요">
+                        <small class="text-muted">예: 사용자 정보 동기화, 관측 데이터 복제 등</small>
+                    </div>
+
+                    <div class="row">
+                        <!-- Source 테이블 -->
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Source 테이블 <span class="text-danger">*</span></label>
+                                <!-- 하위 모듈 선택 모드 -->
+                                <div id="sourceTableSelectMode">
+                                    <select class="form-select" id="sourceTableSelect" onchange="onSourceTableSelected()">
+                                        <option value="">-- 테이블 선택 --</option>
+                                    </select>
+                                    <button type="button" class="btn btn-outline-primary btn-sm mt-1" onclick="loadSubModuleTables('source')">
+                                        <i class="bi bi-arrow-repeat me-1"></i>새로고침
+                                    </button>
+                                </div>
+                                <!-- 직접 입력 모드 -->
+                                <div id="sourceTableInputMode" style="display:none;">
+                                    <input type="text" class="form-control font-monospace" id="sourceTable" placeholder="SCHEMA.TABLE_NAME" required>
+                                </div>
+                                <small class="text-muted">Source DB의 테이블명</small>
+                            </div>
+                        </div>
+
+                        <!-- Target 테이블 -->
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Target 테이블 <span class="text-danger">*</span></label>
+                                <!-- 하위 모듈 선택 모드 -->
+                                <div id="targetTableSelectMode">
+                                    <select class="form-select" id="targetTableSelect" onchange="onTargetTableSelected()">
+                                        <option value="">-- 테이블 선택 --</option>
+                                    </select>
+                                    <button type="button" class="btn btn-outline-success btn-sm mt-1" onclick="loadSubModuleTables('target')">
+                                        <i class="bi bi-arrow-repeat me-1"></i>새로고침
+                                    </button>
+                                </div>
+                                <!-- 직접 입력 모드 -->
+                                <div id="targetTableInputMode" style="display:none;">
+                                    <input type="text" class="form-control font-monospace" id="targetTable" placeholder="SCHEMA.TABLE_NAME" required>
+                                </div>
+                                <small class="text-muted">Target DB의 테이블명</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 기간 필터링 날짜 컬럼 -->
+                    <div class="mb-3">
+                        <label class="form-label">기간 필터링 컬럼 (선택)</label>
+                        <div id="sourceDateColumnSelectMode">
+                            <select class="form-select" id="sourceDateColumnSelect">
+                                <option value="">-- 필터링 사용 안함 --</option>
+                            </select>
+                        </div>
+                        <small class="text-muted">
+                            <i class="bi bi-info-circle me-1"></i>동기화 시 기간 필터링에 사용할 Source 테이블의 날짜/시간 컬럼을 선택하세요.
+                            선택하지 않으면 전체 데이터가 동기화됩니다.
+                        </small>
+                    </div>
+
+                    <div class="alert alert-info mt-3 mb-0">
+                        <i class="bi bi-info-circle me-1"></i>
+                        <small><strong>PK 컬럼은 자동으로 감지됩니다.</strong> Source/Target 테이블을 선택하면 각 테이블의 PK가 자동으로 매핑되어 검증에 사용됩니다.</small>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">취소</button>
+                <button type="button" class="btn btn-primary" onclick="saveTableMapping()">
+                    <i class="bi bi-check-lg me-1"></i><span id="tableMappingSubmitText">추가</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 컬럼 매핑 추가/수정 모달 -->
+<div class="modal fade" id="columnMappingModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="columnMappingModalTitle"><i class="bi bi-list-columns me-2"></i>컬럼 매핑 추가</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <!-- 테이블 정보 표시 -->
+                <div class="card bg-light mb-4">
+                    <div class="card-body py-2 d-flex align-items-center justify-content-center gap-3">
+                        <div class="text-center">
+                            <small class="text-muted d-block">Source Table</small>
+                            <span class="badge bg-primary font-monospace" id="colMapSourceTable">SOURCE</span>
+                        </div>
+                        <i class="bi bi-arrow-right fs-4 text-muted"></i>
+                        <div class="text-center">
+                            <small class="text-muted d-block">Target Table</small>
+                            <span class="badge bg-success font-monospace" id="colMapTargetTable">TARGET</span>
+                        </div>
+                    </div>
+                </div>
+
+                <form id="columnMappingForm">
+                    <input type="hidden" id="colMappingId">
+                    <input type="hidden" id="colTableMappingId">
+
+                    <div class="row mb-3">
+                        <!-- Source 컬럼 -->
+                        <div class="col-md-6">
+                            <h6 class="text-primary border-bottom pb-2"><i class="bi bi-database me-1"></i>Source 컬럼</h6>
+                            <div class="mb-3">
+                                <label class="form-label">컬럼명 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control font-monospace" id="colSourceColumn" required placeholder="예: USER_ID">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">데이터 타입</label>
+                                <select class="form-select" id="colSourceColumnType">
+                                    <option value="">-- 선택 --</option>
+                                    <option value="VARCHAR">VARCHAR</option>
+                                    <option value="CHAR">CHAR</option>
+                                    <option value="TEXT">TEXT</option>
+                                    <option value="CLOB">CLOB</option>
+                                    <option value="INT">INT</option>
+                                    <option value="BIGINT">BIGINT</option>
+                                    <option value="NUMBER">NUMBER</option>
+                                    <option value="DECIMAL">DECIMAL</option>
+                                    <option value="FLOAT">FLOAT</option>
+                                    <option value="DOUBLE">DOUBLE</option>
+                                    <option value="DATE">DATE</option>
+                                    <option value="DATETIME">DATETIME</option>
+                                    <option value="TIMESTAMP">TIMESTAMP</option>
+                                    <option value="BOOLEAN">BOOLEAN</option>
+                                    <option value="BLOB">BLOB</option>
+                                </select>
+                            </div>
+                        </div>
+                        <!-- Target 컬럼 -->
+                        <div class="col-md-6">
+                            <h6 class="text-success border-bottom pb-2"><i class="bi bi-database me-1"></i>Target 컬럼</h6>
+                            <div class="mb-3">
+                                <label class="form-label">컬럼명 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control font-monospace" id="colTargetColumn" required placeholder="예: USER_ID">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">데이터 타입</label>
+                                <select class="form-select" id="colTargetColumnType">
+                                    <option value="">-- 선택 --</option>
+                                    <option value="VARCHAR">VARCHAR</option>
+                                    <option value="CHAR">CHAR</option>
+                                    <option value="TEXT">TEXT</option>
+                                    <option value="CLOB">CLOB</option>
+                                    <option value="INT">INT</option>
+                                    <option value="BIGINT">BIGINT</option>
+                                    <option value="NUMBER">NUMBER</option>
+                                    <option value="DECIMAL">DECIMAL</option>
+                                    <option value="FLOAT">FLOAT</option>
+                                    <option value="DOUBLE">DOUBLE</option>
+                                    <option value="DATE">DATE</option>
+                                    <option value="DATETIME">DATETIME</option>
+                                    <option value="TIMESTAMP">TIMESTAMP</option>
+                                    <option value="BOOLEAN">BOOLEAN</option>
+                                    <option value="BLOB">BLOB</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr>
+                    <h6 class="mb-3"><i class="bi bi-gear me-1"></i>매핑 옵션</h6>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">변환 규칙</label>
+                                <input type="text" class="form-control font-monospace" id="colTransformRule" placeholder="예: UPPER(value), TRIM(value)">
+                                <small class="text-muted">'value'를 Source 컬럼 값의 placeholder로 사용</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">기본값</label>
+                                <input type="text" class="form-control" id="colDefaultValue" placeholder="Source가 NULL일 때 사용할 값">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="colIsPrimaryKey">
+                                <label class="form-check-label" for="colIsPrimaryKey">
+                                    <i class="bi bi-key me-1"></i>Primary Key
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="colIsRequired">
+                                <label class="form-check-label" for="colIsRequired">
+                                    <i class="bi bi-asterisk me-1"></i>필수 (NOT NULL)
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="colUseYn" checked>
+                                <label class="form-check-label" for="colUseYn">
+                                    <i class="bi bi-check-circle me-1"></i>사용
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <label class="form-label">정렬 순서</label>
+                            <input type="number" class="form-control" id="colSortOrder" value="0" min="0">
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">취소</button>
+                <button type="button" class="btn btn-primary" onclick="saveColumnMapping()">
+                    <i class="bi bi-check-lg me-1"></i><span id="columnMappingSubmitText">추가</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 테이블 매핑 데이터를 위한 hidden 영역 -->
+<div id="tableMappingsJson" style="display:none;">
+    <span th:each="tm : ${tableMappings}"
+          th:data-id="${tm.tableMappingId}"
+          th:data-source="${tm.sourceTable}"
+          th:data-target="${tm.targetTable}"></span>
+</div>
+
+<!-- 컬럼 매핑 상세 모달 (DB에서 메타데이터 조회) -->
+<div class="modal fade" id="advancedColumnMappingModal" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title"><i class="bi bi-diagram-3 me-2"></i>컬럼 매핑 상세</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0">
+                <!-- 테이블 정보 헤더 -->
+                <div class="p-3 bg-light border-bottom">
+                    <div class="row align-items-center">
+                        <div class="col-5 text-center">
+                            <div class="d-inline-block px-4 py-2 bg-primary text-white rounded">
+                                <i class="bi bi-database me-1"></i>Source Table
+                                <div class="fw-bold font-monospace mt-1" id="advSourceTableName">-</div>
+                            </div>
+                        </div>
+                        <div class="col-2 text-center">
+                            <i class="bi bi-arrow-right-circle fs-2 text-muted"></i>
+                        </div>
+                        <div class="col-5 text-center">
+                            <div class="d-inline-block px-4 py-2 bg-success text-white rounded">
+                                <i class="bi bi-database me-1"></i>Target Table
+                                <div class="fw-bold font-monospace mt-1" id="advTargetTableName">-</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 옵션 바 -->
+                <div class="p-3 border-bottom bg-white">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="excludeAutoGenerated" checked onchange="reloadAdvancedColumns()">
+                                <label class="form-check-label" for="excludeAutoGenerated">
+                                    Target 자동생성 컬럼 제외 (REG_DT, UPD_DT, *_SEQ 등)
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-6 text-end">
+                            <span class="badge bg-secondary me-2" id="mappedCountBadge">매핑됨: 0</span>
+                            <span class="badge bg-info" id="unmappedCountBadge">미매핑: 0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 컬럼 매핑 영역 -->
+                <div class="row g-0" style="min-height: 400px;">
+                    <!-- Source 컬럼 목록 -->
+                    <div class="col-5 border-end">
+                        <div class="sticky-top bg-primary text-white p-2 small fw-bold">
+                            <i class="bi bi-list-ul me-1"></i>Source 컬럼
+                            <span class="float-end" id="sourceColumnCount">0개</span>
+                        </div>
+                        <div id="sourceColumnList" class="p-2" style="max-height: 500px; overflow-y: auto;">
+                            <div class="text-center text-muted py-5">
+                                <div class="spinner-border spinner-border-sm me-1"></div>
+                                로딩 중...
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 매핑 연결선 영역 -->
+                    <div class="col-2 d-flex flex-column align-items-center justify-content-center bg-light">
+                        <div class="text-muted small mb-3">
+                            <i class="bi bi-info-circle me-1"></i>
+                            <span>왼쪽 컬럼 클릭 → 오른쪽 컬럼 클릭</span>
+                        </div>
+                        <div id="selectedSourceInfo" class="text-center p-2 rounded d-none" style="background:#e3f2fd;">
+                            <small class="text-muted d-block">선택된 Source</small>
+                            <span class="badge bg-primary font-monospace" id="selectedSourceName">-</span>
+                            <div class="mt-1">
+                                <span class="badge bg-info" id="selectedSourceType">-</span>
+                            </div>
+                        </div>
+                        <div class="my-3">
+                            <button class="btn btn-outline-secondary btn-sm" onclick="clearColumnSelection()">
+                                <i class="bi bi-x-circle me-1"></i>선택 해제
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Target 컬럼 목록 -->
+                    <div class="col-5">
+                        <div class="sticky-top bg-success text-white p-2 small fw-bold">
+                            <i class="bi bi-list-ul me-1"></i>Target 컬럼
+                            <span class="float-end" id="targetColumnCount">0개</span>
+                        </div>
+                        <div id="targetColumnList" class="p-2" style="max-height: 500px; overflow-y: auto;">
+                            <div class="text-center text-muted py-5">
+                                <div class="spinner-border spinner-border-sm me-1"></div>
+                                로딩 중...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 현재 매핑 목록 -->
+                <div class="border-top">
+                    <div class="p-3 bg-light border-bottom">
+                        <h6 class="mb-0"><i class="bi bi-link-45deg me-1"></i>현재 컬럼 매핑</h6>
+                    </div>
+                    <div id="currentMappingsList" class="p-3" style="max-height: 250px; overflow-y: auto;">
+                        <div class="text-center text-muted py-3">매핑된 컬럼이 없습니다.</div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">닫기</button>
+                <button type="button" class="btn btn-primary" onclick="saveAllColumnMappings()">
+                    <i class="bi bi-check-lg me-1"></i>매핑 저장
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* 컬럼 카드 스타일 */
+    .column-card {
+        padding: 10px 12px;
+        margin-bottom: 8px;
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.2s;
+        background: white;
+    }
+    .column-card:hover {
+        border-color: #0d6efd;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    .column-card.selected {
+        border-color: #0d6efd;
+        background: #e7f1ff;
+        box-shadow: 0 0 0 2px #0d6efd33;
+    }
+    .column-card.mapped {
+        border-color: #198754;
+        background: #d1e7dd;
+    }
+    .column-card.incompatible {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+    .column-card .col-name {
+        font-weight: 600;
+        font-family: monospace;
+        font-size: 14px;
+    }
+    .column-card .col-meta {
+        font-size: 11px;
+        color: #6c757d;
+        margin-top: 4px;
+    }
+    .column-card .type-badge {
+        font-size: 10px;
+        padding: 2px 6px;
+    }
+    /* 매핑 아이템 스타일 */
+    .mapping-item {
+        display: flex;
+        align-items: center;
+        padding: 8px 12px;
+        margin-bottom: 8px;
+        background: #f8f9fa;
+        border-radius: 6px;
+        border: 1px solid #dee2e6;
+    }
+    .mapping-item .source-col, .mapping-item .target-col {
+        flex: 1;
+        font-family: monospace;
+        font-size: 13px;
+    }
+    .mapping-item .source-col { color: #0d6efd; }
+    .mapping-item .target-col { color: #198754; }
+    .mapping-item .arrow { padding: 0 15px; color: #6c757d; }
+    .mapping-item .remove-btn { padding: 4px 8px; }
+</style>
+
+<!-- 단발성 기간 실행 모달 -->
+<div class="modal fade" id="customExecuteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-calendar-range me-2"></i>기간 지정 동기화 실행</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info mb-3">
+                    <i class="bi bi-info-circle me-1"></i>
+                    특정 기간의 데이터만 동기화합니다. 테이블 매핑에 기간 필터링 컬럼이 설정되어 있어야 합니다.
+                </div>
+                <form id="customExecuteForm">
+                    <div class="mb-3">
+                        <label class="form-label">시작 일시 <span class="text-danger">*</span></label>
+                        <input type="datetime-local" class="form-control" id="customStartDt" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">종료 일시 <span class="text-danger">*</span></label>
+                        <input type="datetime-local" class="form-control" id="customEndDt" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">취소</button>
+                <button type="button" class="btn btn-success" onclick="executeCustomSync()">
+                    <i class="bi bi-play-fill me-1"></i>실행
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script th:inline="javascript">
     const contextPath = /*[[@{/}]]*/ '/';
     const moduleId = /*[[${module.moduleId}]]*/ '';
+
+    // 모듈 데이터 (필요한 필드만)
+    const moduleData = {
+        moduleId: /*[[${module.moduleId}]]*/ '',
+        moduleName: /*[[${module.moduleName}]]*/ '',
+        moduleUrl: /*[[${module.moduleUrl}]]*/ '',
+        scheduleCron: /*[[${module.scheduleCron}]]*/ '',
+        timeoutMinutes: /*[[${module.timeoutMinutes}]]*/ 60,
+        useYn: /*[[${module.useYn}]]*/ 'Y',
+        syncPeriodMode: /*[[${module.syncPeriodMode}]]*/ 'RELATIVE',
+        syncHoursBefore: /*[[${module.syncHoursBefore}]]*/ 24,
+        sourceConnectionId: /*[[${module.sourceConnectionId}]]*/ '',
+        targetConnectionId: /*[[${module.targetConnectionId}]]*/ ''
+    };
+
+    // DB 연결 목록
+    let connections = [];
+
+    // 테이블 매핑 데이터 (hidden 영역에서 읽기)
+    const tableMappingsData = [];
+    document.querySelectorAll('#tableMappingsJson span').forEach(span => {
+        tableMappingsData.push({
+            tableMappingId: parseInt(span.dataset.id),
+            sourceTable: span.dataset.source,
+            targetTable: span.dataset.target
+        });
+    });
+
+    let editModal = null;
+    let addMappingModal = null;
+    let columnMappingModal = null;
+    let customExecuteModal = null;
+    let currentTableMappingId = null;
+    let currentSourceTable = '';
+    let currentTargetTable = '';
+
+    document.addEventListener('DOMContentLoaded', function() {
+        editModal = new bootstrap.Modal(document.getElementById('editModal'));
+        addMappingModal = new bootstrap.Modal(document.getElementById('addMappingModal'));
+        columnMappingModal = new bootstrap.Modal(document.getElementById('columnMappingModal'));
+        customExecuteModal = new bootstrap.Modal(document.getElementById('customExecuteModal'));
+
+        // DB 연결 목록 로드
+        loadConnections();
+
+        // 아코디언 열릴 때 컬럼 매핑 로드
+        document.querySelectorAll('.accordion-collapse').forEach(el => {
+            el.addEventListener('shown.bs.collapse', function() {
+                const tableMappingId = this.id.replace('collapse', '');
+                const mapping = tableMappingsData.find(m => m.tableMappingId == tableMappingId);
+                if (mapping) {
+                    loadColumnMappingsForTable(tableMappingId, mapping.sourceTable, mapping.targetTable);
+                }
+            });
+        });
+    });
+
+    // ==================== DB 연결 목록 로드 ====================
+
+    function loadConnections() {
+        fetch(`${contextPath}api/connection`)
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    connections = result.data || [];
+                    populateConnectionSelects();
+                }
+            })
+            .catch(error => console.error('DB 연결 목록 로드 실패:', error));
+    }
+
+    function populateConnectionSelects() {
+        const sourceSelect = document.getElementById('editSourceConnectionId');
+        const targetSelect = document.getElementById('editTargetConnectionId');
+
+        // 기존 옵션 제거 (첫번째 빈 옵션 제외)
+        sourceSelect.innerHTML = '<option value="">-- 선택 --</option>';
+        targetSelect.innerHTML = '<option value="">-- 선택 --</option>';
+
+        connections.forEach(conn => {
+            const displayName = `${conn.connectionName} (${conn.dbType})`;
+            sourceSelect.innerHTML += `<option value="${conn.connectionId}">${displayName}</option>`;
+            targetSelect.innerHTML += `<option value="${conn.connectionId}">${displayName}</option>`;
+        });
+    }
+
+    // ==================== 검증 실행 ====================
+
+    function executeValidation() {
+        if (!confirm('모든 테이블 매핑에 대해 검증을 실행합니다.\n계속하시겠습니까?')) {
+            return;
+        }
+
+        const btn = event.target.closest('button');
+        const originalHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="bi bi-hourglass-split me-1"></i>검증 중...';
+
+        fetch(`${contextPath}api/monitoring/validation/${moduleId}/execute`, {
+            method: 'POST'
+        })
+        .then(response => response.json())
+        .then(result => {
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
+
+            if (result.success) {
+                const validations = result.data;
+                if (validations && validations.length > 0) {
+                    displayValidationResults(validations);
+                } else {
+                    alert('검증 완료: 결과가 없습니다.');
+                }
+            } else {
+                alert('검증 실패: ' + result.message);
+            }
+        })
+        .catch(error => {
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
+            alert('API 호출 실패: ' + error);
+        });
+    }
+
+    function displayValidationResults(validations) {
+        const area = document.getElementById('validationResultArea');
+        if (!area) {
+            location.reload();
+            return;
+        }
+
+        let html = '<h6 class="mb-3">검증 결과 (' + validations.length + '개 테이블)</h6>';
+        html += '<div class="table-responsive"><table class="table table-sm table-bordered">';
+        html += '<thead class="table-light"><tr>';
+        html += '<th>테이블</th><th class="text-center">Source</th><th class="text-center">Target</th>';
+        html += '<th class="text-center">건수</th><th class="text-center">ID</th><th class="text-center">결과</th><th class="text-center">누락</th>';
+        html += '</tr></thead><tbody>';
+
+        validations.forEach(v => {
+            const resultClass = v.validationResult === 'SUCCESS' ? 'success' : (v.validationResult === 'PARTIAL' ? 'warning' : 'danger');
+            html += '<tr>';
+            html += `<td><span class="badge bg-primary">${v.sourceTable}</span> <i class="bi bi-arrow-right"></i> <span class="badge bg-success">${v.targetTable}</span></td>`;
+            html += `<td class="text-center">${v.sourceCount}</td>`;
+            html += `<td class="text-center">${v.targetCount}</td>`;
+            html += `<td class="text-center"><span class="badge ${v.countMatch ? 'bg-success' : 'bg-danger'}">${v.countMatch ? 'Y' : 'N'}</span></td>`;
+            html += `<td class="text-center"><span class="badge ${v.idMatch ? 'bg-success' : 'bg-danger'}">${v.idMatch ? 'Y' : 'N'}</span></td>`;
+            html += `<td class="text-center"><span class="badge bg-${resultClass}">${v.validationResult}</span></td>`;
+            html += `<td class="text-center">${v.missingIdsCount > 0 ? '<span class="text-danger">' + v.missingIdsCount + '건</span>' : '-'}</td>`;
+            html += '</tr>';
+
+            // 누락 ID가 있으면 상세 행 추가
+            if (v.missingIdsCount > 0 && v.missingIdsJson) {
+                html += '<tr class="table-warning"><td colspan="7">';
+                html += '<small><strong>누락 ID:</strong> <code>' + v.missingIdsJson.substring(0, 200) + (v.missingIdsJson.length > 200 ? '...' : '') + '</code></small>';
+                html += '</td></tr>';
+            }
+        });
+
+        html += '</tbody></table></div>';
+        html += '<div class="text-end text-muted small">검증 시간: ' + new Date().toLocaleString('ko-KR') + '</div>';
+
+        area.innerHTML = html;
+    }
+
+    function showMissingIds() {
+        const listDiv = document.getElementById('missingIdsList');
+        if (listDiv) {
+            listDiv.style.display = listDiv.style.display === 'none' ? 'block' : 'none';
+        }
+    }
+
+    function copyMissingIds() {
+        const textarea = document.querySelector('#missingIdsList textarea');
+        if (textarea) {
+            navigator.clipboard.writeText(textarea.value)
+                .then(() => alert('클립보드에 복사되었습니다.'))
+                .catch(() => alert('복사 실패'));
+        }
+    }
+
+    // ==================== 상태 체크 ====================
 
     function checkStatus() {
         fetch(`${contextPath}api/monitoring/status/check/${moduleId}`, { method: 'POST' })
@@ -160,6 +1222,1027 @@
                 }
             })
             .catch(error => alert('API 호출 실패: ' + error));
+    }
+
+    function openEditModal() {
+        // 현재 모듈 데이터로 폼 채우기
+        document.getElementById('editModuleName').value = moduleData.moduleName || '';
+        document.getElementById('editModuleUrl').value = moduleData.moduleUrl || '';
+        document.getElementById('editScheduleCron').value = moduleData.scheduleCron || '';
+        document.getElementById('editUseYn').value = moduleData.useYn || 'Y';
+        document.getElementById('editModuleDesc').value = moduleData.moduleDesc || '';
+        document.getElementById('editManagerName').value = moduleData.managerName || '';
+        document.getElementById('editManagerEmail').value = moduleData.managerEmail || '';
+        document.getElementById('editTimeoutMinutes').value = moduleData.timeoutMinutes || 60;
+
+        // 기간 설정 필드
+        document.getElementById('editSyncPeriodMode').value = moduleData.syncPeriodMode || 'RELATIVE';
+        document.getElementById('editSyncHoursBefore').value = moduleData.syncHoursBefore || 24;
+
+        // datetime-local 포맷으로 변환
+        if (moduleData.syncStartDt) {
+            document.getElementById('editSyncStartDt').value = formatDateTimeLocal(moduleData.syncStartDt);
+        } else {
+            document.getElementById('editSyncStartDt').value = '';
+        }
+        if (moduleData.syncEndDt) {
+            document.getElementById('editSyncEndDt').value = formatDateTimeLocal(moduleData.syncEndDt);
+        } else {
+            document.getElementById('editSyncEndDt').value = '';
+        }
+
+        // DB 연결 정보
+        document.getElementById('editSourceConnectionId').value = moduleData.sourceConnectionId || '';
+        document.getElementById('editTargetConnectionId').value = moduleData.targetConnectionId || '';
+
+        togglePeriodFields();
+        editModal.show();
+    }
+
+    function togglePeriodFields() {
+        const mode = document.getElementById('editSyncPeriodMode').value;
+        const relativeFields = document.getElementById('relativePeriodFields');
+        const absoluteFields = document.getElementById('absolutePeriodFields');
+
+        if (mode === 'RELATIVE') {
+            relativeFields.style.display = 'block';
+            absoluteFields.style.display = 'none';
+        } else {
+            relativeFields.style.display = 'none';
+            absoluteFields.style.display = 'flex';
+        }
+    }
+
+    function formatDateTimeLocal(dateTimeStr) {
+        if (!dateTimeStr) return '';
+        // ISO 형식을 datetime-local 형식으로 변환
+        const dt = new Date(dateTimeStr);
+        const year = dt.getFullYear();
+        const month = String(dt.getMonth() + 1).padStart(2, '0');
+        const day = String(dt.getDate()).padStart(2, '0');
+        const hours = String(dt.getHours()).padStart(2, '0');
+        const minutes = String(dt.getMinutes()).padStart(2, '0');
+        return `${year}-${month}-${day}T${hours}:${minutes}`;
+    }
+
+    function saveModule() {
+        const form = document.getElementById('editForm');
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
+        }
+
+        const data = {
+            moduleName: document.getElementById('editModuleName').value,
+            moduleUrl: document.getElementById('editModuleUrl').value,
+            scheduleCron: document.getElementById('editScheduleCron').value || null,
+            useYn: document.getElementById('editUseYn').value,
+            moduleDesc: document.getElementById('editModuleDesc').value || null,
+            managerName: document.getElementById('editManagerName').value || null,
+            managerEmail: document.getElementById('editManagerEmail').value || null,
+            timeoutMinutes: parseInt(document.getElementById('editTimeoutMinutes').value) || 60,
+            // 기간 설정 필드
+            syncPeriodMode: document.getElementById('editSyncPeriodMode').value,
+            syncHoursBefore: parseInt(document.getElementById('editSyncHoursBefore').value) || 24,
+            syncStartDt: document.getElementById('editSyncStartDt').value || null,
+            syncEndDt: document.getElementById('editSyncEndDt').value || null,
+            // DB 연결 정보
+            sourceConnectionId: document.getElementById('editSourceConnectionId').value || null,
+            targetConnectionId: document.getElementById('editTargetConnectionId').value || null
+        };
+
+        fetch(`${contextPath}api/monitoring/module/${moduleId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                alert('모듈 설정이 수정되었습니다.');
+                editModal.hide();
+                location.reload();
+            } else {
+                alert('수정 실패: ' + result.message);
+            }
+        })
+        .catch(error => alert('API 호출 실패: ' + error));
+    }
+
+    // ==================== 테이블 매핑 관리 ====================
+
+    function openAddMappingModal() {
+        // 폼 초기화
+        document.getElementById('addMappingForm').reset();
+        document.getElementById('tableMappingId').value = '';
+        document.getElementById('tableMappingModalTitle').innerHTML = '<i class="bi bi-diagram-3 me-2"></i>테이블 매핑 추가';
+        document.getElementById('tableMappingSubmitText').textContent = '추가';
+
+        // 하위 모듈 테이블 선택 모드 초기화
+        document.getElementById('useSubModuleTables').checked = true;
+        toggleTableInputMode();
+
+        // 하위 모듈 테이블 목록 로드
+        loadSubModuleTables('source');
+        loadSubModuleTables('target');
+
+        addMappingModal.show();
+    }
+
+    // ==================== 하위 모듈 테이블 관리 ====================
+
+    function toggleTableInputMode() {
+        const useSubModule = document.getElementById('useSubModuleTables').checked;
+
+        document.getElementById('sourceTableSelectMode').style.display = useSubModule ? 'block' : 'none';
+        document.getElementById('sourceTableInputMode').style.display = useSubModule ? 'none' : 'block';
+        document.getElementById('targetTableSelectMode').style.display = useSubModule ? 'block' : 'none';
+        document.getElementById('targetTableInputMode').style.display = useSubModule ? 'none' : 'block';
+
+        if (useSubModule) {
+            loadSubModuleTables('source');
+            loadSubModuleTables('target');
+        }
+    }
+
+    function loadSubModuleTables(dbType) {
+        const selectId = dbType === 'source' ? 'sourceTableSelect' : 'targetTableSelect';
+        const selectEl = document.getElementById(selectId);
+
+        selectEl.innerHTML = '<option value="">로딩 중...</option>';
+        selectEl.disabled = true;
+
+        fetch(`${contextPath}api/submodule/metadata/${moduleId}/tables/${dbType}`)
+            .then(response => response.json())
+            .then(result => {
+                selectEl.disabled = false;
+                if (result.success && result.data) {
+                    selectEl.innerHTML = '<option value="">-- 테이블 선택 --</option>';
+                    result.data.forEach(table => {
+                        const tableName = table.tableName;
+                        const remarks = table.remarks ? ` (${table.remarks})` : '';
+                        selectEl.innerHTML += `<option value="${tableName}">${tableName}${remarks}</option>`;
+                    });
+                } else {
+                    selectEl.innerHTML = '<option value="">테이블 조회 실패</option>';
+                    console.error('테이블 조회 실패:', result.message);
+                }
+            })
+            .catch(error => {
+                selectEl.disabled = false;
+                selectEl.innerHTML = '<option value="">연결 실패 - 직접 입력 사용</option>';
+                console.error('하위 모듈 연결 실패:', error);
+            });
+    }
+
+    function onSourceTableSelected() {
+        const selected = document.getElementById('sourceTableSelect').value;
+        document.getElementById('sourceTable').value = selected;
+
+        // 날짜 컬럼 목록 로드
+        if (selected) {
+            loadDateColumns(selected);
+        } else {
+            // 선택 해제 시 초기화
+            const dateSelect = document.getElementById('sourceDateColumnSelect');
+            dateSelect.innerHTML = '<option value="">-- 필터링 사용 안함 --</option>';
+        }
+    }
+
+    function loadDateColumns(tableName) {
+        const dateSelect = document.getElementById('sourceDateColumnSelect');
+        dateSelect.innerHTML = '<option value="">로딩 중...</option>';
+
+        fetch(`${contextPath}api/mapping/sub-module/${moduleId}/columns/source?tableName=${encodeURIComponent(tableName)}`)
+            .then(response => response.json())
+            .then(result => {
+                dateSelect.innerHTML = '<option value="">-- 필터링 사용 안함 --</option>';
+                if (result.success && result.data) {
+                    result.data.forEach(col => {
+                        const colType = (col.columnType || '').toUpperCase();
+                        // 날짜/시간 타입만 필터링
+                        if (colType.includes('DATE') || colType.includes('TIME') || colType.includes('TIMESTAMP')) {
+                            const option = document.createElement('option');
+                            option.value = col.columnName;
+                            option.textContent = `${col.columnName} (${col.columnType})`;
+                            dateSelect.appendChild(option);
+                        }
+                    });
+                }
+            })
+            .catch(error => {
+                console.error('날짜 컬럼 로드 실패:', error);
+                dateSelect.innerHTML = '<option value="">-- 필터링 사용 안함 --</option>';
+            });
+    }
+
+    function onTargetTableSelected() {
+        const selected = document.getElementById('targetTableSelect').value;
+        document.getElementById('targetTable').value = selected;
+    }
+
+    function editTableMapping(tableMappingId) {
+        fetch(`${contextPath}api/mapping/table/detail/${tableMappingId}`)
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    const data = result.data;
+                    document.getElementById('tableMappingId').value = data.tableMappingId;
+                    document.getElementById('mappingName').value = data.mappingName || '';
+                    document.getElementById('sourceTable').value = data.sourceTable || '';
+                    document.getElementById('targetTable').value = data.targetTable || '';
+                    document.getElementById('pkColumn').value = data.pkColumn || '';
+                    document.getElementById('targetPkColumn').value = data.targetPkColumn || '';
+                    document.getElementById('tableMappingModalTitle').innerHTML = '<i class="bi bi-diagram-3 me-2"></i>테이블 매핑 수정';
+                    document.getElementById('tableMappingSubmitText').textContent = '저장';
+                    addMappingModal.show();
+                } else {
+                    alert('로드 실패: ' + result.message);
+                }
+            })
+            .catch(error => alert('API 호출 실패: ' + error));
+    }
+
+    function saveTableMapping() {
+        const form = document.getElementById('addMappingForm');
+
+        // 하위 모듈 선택 모드인지 확인
+        const useSubModule = document.getElementById('useSubModuleTables').checked;
+
+        let sourceTableValue, targetTableValue;
+        if (useSubModule) {
+            sourceTableValue = document.getElementById('sourceTableSelect').value;
+            targetTableValue = document.getElementById('targetTableSelect').value;
+        } else {
+            sourceTableValue = document.getElementById('sourceTable').value;
+            targetTableValue = document.getElementById('targetTable').value;
+        }
+
+        // 필수값 검증 - 매핑명
+        const mappingNameValue = document.getElementById('mappingName').value.trim();
+        if (!mappingNameValue) {
+            alert('매핑명을 입력해주세요.');
+            document.getElementById('mappingName').focus();
+            return;
+        }
+
+        // 필수값 검증 - 테이블
+        if (!sourceTableValue || !targetTableValue) {
+            alert('Source 테이블과 Target 테이블을 모두 선택/입력해주세요.');
+            return;
+        }
+
+        const tableMappingId = document.getElementById('tableMappingId').value;
+        const sourceDateColumn = document.getElementById('sourceDateColumnSelect').value || null;
+
+        const data = {
+            tableMappingId: tableMappingId || null,
+            moduleId: moduleId,
+            mappingName: mappingNameValue,
+            sourceTable: sourceTableValue,
+            targetTable: targetTableValue,
+            sourceDateColumn: sourceDateColumn
+        };
+
+        fetch(`${contextPath}api/mapping/table`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                alert(tableMappingId ? '테이블 매핑이 수정되었습니다.' : '테이블 매핑이 추가되었습니다.');
+                addMappingModal.hide();
+                location.reload();
+            } else {
+                alert('저장 실패: ' + result.message);
+            }
+        })
+        .catch(error => alert('API 호출 실패: ' + error));
+    }
+
+    function deleteTableMapping(mappingId) {
+        if (!confirm('이 테이블 매핑과 연결된 모든 컬럼 매핑이 삭제됩니다.\n계속하시겠습니까?')) {
+            return;
+        }
+
+        fetch(`${contextPath}api/mapping/table/${mappingId}`, {
+            method: 'DELETE'
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                alert('테이블 매핑이 삭제되었습니다.');
+                location.reload();
+            } else {
+                alert('삭제 실패: ' + result.message);
+            }
+        })
+        .catch(error => alert('API 호출 실패: ' + error));
+    }
+
+    // ==================== 컬럼 매핑 목록 로드 (아코디언 내) ====================
+
+    function loadColumnMappingsForTable(tableMappingId, sourceTable, targetTable) {
+        const tbody = document.getElementById('columnList_' + tableMappingId);
+        if (!tbody) return;
+
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3"><i class="bi bi-arrow-repeat me-1 spin"></i>로딩 중...</td></tr>';
+
+        fetch(`${contextPath}api/mapping/column/${moduleId}/${encodeURIComponent(sourceTable)}/${encodeURIComponent(targetTable)}`)
+            .then(response => response.json())
+            .then(result => {
+                if (result.success && result.data.length > 0) {
+                    tbody.innerHTML = '';
+                    result.data.forEach((col, idx) => {
+                        tbody.innerHTML += `
+                            <tr>
+                                <td class="text-center">${idx + 1}</td>
+                                <td class="font-monospace"><strong>${col.sourceColumn}</strong></td>
+                                <td><span class="badge bg-info">${col.sourceColumnType || '-'}</span></td>
+                                <td class="text-center"><i class="bi bi-arrow-right text-muted"></i></td>
+                                <td class="font-monospace"><strong>${col.targetColumn}</strong></td>
+                                <td><span class="badge bg-info">${col.targetColumnType || '-'}</span></td>
+                            </tr>
+                        `;
+                    });
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">컬럼 매핑이 없습니다.</td></tr>';
+                }
+            })
+            .catch(error => {
+                console.error('컬럼 매핑 로드 실패:', error);
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center text-danger py-3">로드 실패</td></tr>';
+            });
+    }
+
+    // ==================== 모듈 삭제/비활성화 ====================
+
+    function deleteModule() {
+        if (!confirm('정말로 이 모듈을 삭제하시겠습니까?\n연결된 테이블 매핑, 컬럼 매핑도 함께 삭제됩니다.')) {
+            return;
+        }
+
+        if (!confirm('삭제하면 복구할 수 없습니다. 계속하시겠습니까?')) {
+            return;
+        }
+
+        fetch(`${contextPath}api/monitoring/module/${moduleId}`, {
+            method: 'DELETE'
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                alert('모듈이 삭제되었습니다.');
+                location.href = contextPath + 'monitoring';
+            } else {
+                alert('삭제 실패: ' + result.message);
+            }
+        })
+        .catch(error => alert('API 호출 실패: ' + error));
+    }
+
+    function toggleModule(activate) {
+        const action = activate ? '활성화' : '비활성화';
+        if (!confirm(`모듈을 ${action}하시겠습니까?`)) {
+            return;
+        }
+
+        fetch(`${contextPath}api/monitoring/module/${moduleId}/toggle?activate=${activate}`, {
+            method: 'PUT'
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                alert(`모듈이 ${action}되었습니다.`);
+                location.reload();
+            } else {
+                alert(`${action} 실패: ` + result.message);
+            }
+        })
+        .catch(error => alert('API 호출 실패: ' + error));
+    }
+
+    // ==================== 동기화 실행 ====================
+
+    function executeSync() {
+        if (!confirm('동기화를 실행하시겠습니까?\n모듈 설정에 따른 기간의 데이터가 동기화됩니다.')) {
+            return;
+        }
+
+        fetch(`${contextPath}api/monitoring/module/${moduleId}/execute`, {
+            method: 'POST'
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                alert('동기화 실행이 요청되었습니다.\n실행 ID: ' + result.execId);
+            } else {
+                alert('동기화 실행 실패: ' + result.message);
+            }
+        })
+        .catch(error => alert('API 호출 실패: ' + error));
+    }
+
+    function openCustomExecuteModal() {
+        // 기본값 설정 (최근 7일)
+        const now = new Date();
+        const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+
+        document.getElementById('customStartDt').value = formatDateTimeLocal(weekAgo);
+        document.getElementById('customEndDt').value = formatDateTimeLocal(now);
+
+        customExecuteModal.show();
+    }
+
+    function executeCustomSync() {
+        const startDt = document.getElementById('customStartDt').value;
+        const endDt = document.getElementById('customEndDt').value;
+
+        if (!startDt || !endDt) {
+            alert('시작 일시와 종료 일시를 모두 입력해주세요.');
+            return;
+        }
+
+        if (new Date(startDt) >= new Date(endDt)) {
+            alert('시작 일시는 종료 일시보다 이전이어야 합니다.');
+            return;
+        }
+
+        if (!confirm(`선택한 기간(${startDt} ~ ${endDt})의 데이터를 동기화하시겠습니까?`)) {
+            return;
+        }
+
+        fetch(`${contextPath}api/monitoring/module/${moduleId}/execute/custom`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                startDt: startDt + ':00',
+                endDt: endDt + ':00'
+            })
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                customExecuteModal.hide();
+                alert(result.message + '\n실행 ID: ' + result.execId);
+            } else {
+                alert('동기화 실행 실패: ' + result.message);
+            }
+        })
+        .catch(error => alert('API 호출 실패: ' + error));
+    }
+
+    function formatDateTimeLocal(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        const hours = String(date.getHours()).padStart(2, '0');
+        const minutes = String(date.getMinutes()).padStart(2, '0');
+        return `${year}-${month}-${day}T${hours}:${minutes}`;
+    }
+
+    // ==================== 컬럼 매핑 관리 ====================
+
+    // data 속성에서 값을 읽어서 모달 열기 (Thymeleaf 보안 정책 우회)
+    function openColumnMappingFromBtn(btn) {
+        const tableMappingId = btn.dataset.mappingId;
+        const sourceTable = btn.dataset.source;
+        const targetTable = btn.dataset.target;
+        openColumnMappingModal(tableMappingId, sourceTable, targetTable);
+    }
+
+    function openColumnMappingModal(tableMappingId, sourceTable, targetTable) {
+        currentTableMappingId = tableMappingId;
+        currentSourceTable = sourceTable;
+        currentTargetTable = targetTable;
+
+        // 모달 초기화
+        document.getElementById('columnMappingForm').reset();
+        document.getElementById('colMappingId').value = '';
+        document.getElementById('colTableMappingId').value = tableMappingId;
+        document.getElementById('colMapSourceTable').textContent = sourceTable;
+        document.getElementById('colMapTargetTable').textContent = targetTable;
+        document.getElementById('colUseYn').checked = true;
+        document.getElementById('columnMappingModalTitle').innerHTML = '<i class="bi bi-list-columns me-2"></i>컬럼 매핑 추가';
+        document.getElementById('columnMappingSubmitText').textContent = '추가';
+
+        columnMappingModal.show();
+    }
+
+    function editColumnMapping(mappingId) {
+        fetch(`${contextPath}api/mapping/column/detail/${mappingId}`)
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    const data = result.data;
+                    currentSourceTable = data.sourceTable;
+                    currentTargetTable = data.targetTable;
+
+                    document.getElementById('colMappingId').value = data.mappingId;
+                    document.getElementById('colMapSourceTable').textContent = data.sourceTable;
+                    document.getElementById('colMapTargetTable').textContent = data.targetTable;
+                    document.getElementById('colSourceColumn').value = data.sourceColumn || '';
+                    document.getElementById('colSourceColumnType').value = data.sourceColumnType || '';
+                    document.getElementById('colTargetColumn').value = data.targetColumn || '';
+                    document.getElementById('colTargetColumnType').value = data.targetColumnType || '';
+                    document.getElementById('colTransformRule').value = data.transformRule || '';
+                    document.getElementById('colDefaultValue').value = data.defaultValue || '';
+                    document.getElementById('colSortOrder').value = data.sortOrder || 0;
+                    document.getElementById('colIsPrimaryKey').checked = data.isPrimaryKey === 'Y';
+                    document.getElementById('colIsRequired').checked = data.isRequired === 'Y';
+                    document.getElementById('colUseYn').checked = data.useYn !== 'N';
+
+                    document.getElementById('columnMappingModalTitle').innerHTML = '<i class="bi bi-list-columns me-2"></i>컬럼 매핑 수정';
+                    document.getElementById('columnMappingSubmitText').textContent = '저장';
+
+                    columnMappingModal.show();
+                } else {
+                    alert('로드 실패: ' + result.message);
+                }
+            })
+            .catch(error => alert('API 호출 실패: ' + error));
+    }
+
+    function saveColumnMapping() {
+        const form = document.getElementById('columnMappingForm');
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
+        }
+
+        const mappingId = document.getElementById('colMappingId').value;
+        const data = {
+            mappingId: mappingId || null,
+            moduleId: moduleId,
+            sourceTable: currentSourceTable,
+            sourceColumn: document.getElementById('colSourceColumn').value,
+            sourceColumnType: document.getElementById('colSourceColumnType').value || null,
+            targetTable: currentTargetTable,
+            targetColumn: document.getElementById('colTargetColumn').value,
+            targetColumnType: document.getElementById('colTargetColumnType').value || null,
+            transformRule: document.getElementById('colTransformRule').value || null,
+            defaultValue: document.getElementById('colDefaultValue').value || null,
+            sortOrder: parseInt(document.getElementById('colSortOrder').value) || 0,
+            isPrimaryKey: document.getElementById('colIsPrimaryKey').checked ? 'Y' : 'N',
+            isRequired: document.getElementById('colIsRequired').checked ? 'Y' : 'N',
+            useYn: document.getElementById('colUseYn').checked ? 'Y' : 'N'
+        };
+
+        fetch(`${contextPath}api/mapping/column`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                alert(mappingId ? '컬럼 매핑이 수정되었습니다.' : '컬럼 매핑이 추가되었습니다.');
+                columnMappingModal.hide();
+                // 해당 테이블 매핑의 컬럼 목록 새로고침
+                if (currentTableMappingId) {
+                    loadColumnMappingsForTable(currentTableMappingId, currentSourceTable, currentTargetTable);
+                } else {
+                    location.reload();
+                }
+            } else {
+                alert('저장 실패: ' + result.message);
+            }
+        })
+        .catch(error => alert('API 호출 실패: ' + error));
+    }
+
+    function deleteColumnMapping(mappingId, tableMappingId, sourceTable, targetTable) {
+        if (!confirm('이 컬럼 매핑을 삭제하시겠습니까?')) {
+            return;
+        }
+
+        fetch(`${contextPath}api/mapping/column/${mappingId}`, {
+            method: 'DELETE'
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                loadColumnMappingsForTable(tableMappingId, sourceTable, targetTable);
+            } else {
+                alert('삭제 실패: ' + result.message);
+            }
+        })
+        .catch(error => alert('API 호출 실패: ' + error));
+    }
+
+    // ==================== 컬럼 매핑 상세 (Advanced) ====================
+
+    let advancedColumnMappingModal = null;
+    let advCurrentTableMappingId = null;
+    let advSourceTable = '';
+    let advTargetTable = '';
+    let advSourceColumns = [];
+    let advTargetColumns = [];
+    let advSelectedSourceColumn = null;
+    let advColumnMappings = []; // { sourceColumn, sourceColumnType, targetColumn, targetColumnType, sourceTypeGroup, targetTypeGroup }
+
+    // 타입 호환성 그룹 정의
+    const typeCompatibilityGroups = {
+        'STRING': ['STRING'],
+        'NUMBER': ['NUMBER'],
+        'DATE': ['DATE'],
+        'BOOLEAN': ['BOOLEAN'],
+        'BINARY': ['BINARY'],
+        'OTHER': ['OTHER', 'STRING', 'NUMBER', 'DATE', 'BOOLEAN', 'BINARY'] // OTHER는 모든 타입과 호환
+    };
+
+    document.addEventListener('DOMContentLoaded', function() {
+        advancedColumnMappingModal = new bootstrap.Modal(document.getElementById('advancedColumnMappingModal'));
+    });
+
+    function openAdvancedColumnMappingFromBtn(btn) {
+        const tableMappingId = btn.dataset.mappingId;
+        const sourceTable = btn.dataset.source;
+        const targetTable = btn.dataset.target;
+        openAdvancedColumnMappingModal(tableMappingId, sourceTable, targetTable);
+    }
+
+    function openAdvancedColumnMappingModal(tableMappingId, sourceTable, targetTable) {
+        advCurrentTableMappingId = tableMappingId;
+        advSourceTable = sourceTable;
+        advTargetTable = targetTable;
+        advSelectedSourceColumn = null;
+        advColumnMappings = [];
+
+        // 테이블명 표시
+        document.getElementById('advSourceTableName').textContent = sourceTable;
+        document.getElementById('advTargetTableName').textContent = targetTable;
+
+        // 기존 매핑 로드 후 컬럼 메타데이터 로드
+        loadExistingMappings().then(() => {
+            loadAdvancedColumns();
+        });
+
+        advancedColumnMappingModal.show();
+    }
+
+    // 기존 매핑 로드
+    function loadExistingMappings() {
+        return fetch(`${contextPath}api/mapping/column/${moduleId}/${encodeURIComponent(advSourceTable)}/${encodeURIComponent(advTargetTable)}`)
+            .then(response => response.json())
+            .then(result => {
+                if (result.success && result.data) {
+                    advColumnMappings = result.data.map(m => ({
+                        mappingId: m.mappingId,
+                        sourceColumn: m.sourceColumn,
+                        sourceColumnType: m.sourceColumnType,
+                        targetColumn: m.targetColumn,
+                        targetColumnType: m.targetColumnType,
+                        sourceTypeGroup: getTypeGroup(m.sourceColumnType),
+                        targetTypeGroup: getTypeGroup(m.targetColumnType),
+                        isPrimaryKey: m.isPrimaryKey,
+                        isRequired: m.isRequired
+                    }));
+                }
+            })
+            .catch(err => console.error('기존 매핑 로드 실패:', err));
+    }
+
+    function reloadAdvancedColumns() {
+        loadAdvancedColumns();
+    }
+
+    function loadAdvancedColumns() {
+        const excludeAuto = document.getElementById('excludeAutoGenerated').checked;
+
+        // 로딩 표시
+        document.getElementById('sourceColumnList').innerHTML = '<div class="text-center text-muted py-5"><div class="spinner-border spinner-border-sm me-1"></div>하위 모듈에서 컬럼 조회 중...</div>';
+        document.getElementById('targetColumnList').innerHTML = '<div class="text-center text-muted py-5"><div class="spinner-border spinner-border-sm me-1"></div>하위 모듈에서 컬럼 조회 중...</div>';
+
+        // 1차: 하위 모듈 API 호출 시도
+        const subModuleUrl = `${contextPath}api/submodule/metadata/${moduleId}/compare?sourceTable=${encodeURIComponent(advSourceTable)}&targetTable=${encodeURIComponent(advTargetTable)}&excludeAutoGenerated=${excludeAuto}`;
+
+        fetch(subModuleUrl)
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    advSourceColumns = result.sourceColumns || [];
+                    advTargetColumns = result.targetColumns || [];
+                    renderSourceColumns();
+                    renderTargetColumns();
+                    renderCurrentMappings();
+                    updateMappingCounts();
+                } else {
+                    // 하위 모듈 실패 시 관리자 모듈 DB 연결로 fallback
+                    console.warn('하위 모듈 조회 실패, 관리자 모듈 DB 연결로 시도:', result.message);
+                    loadAdvancedColumnsFromManager(excludeAuto);
+                }
+            })
+            .catch(error => {
+                console.warn('하위 모듈 연결 실패, 관리자 모듈 DB 연결로 시도:', error);
+                loadAdvancedColumnsFromManager(excludeAuto);
+            });
+    }
+
+    // 관리자 모듈의 DB 연결을 사용한 컬럼 조회 (fallback)
+    function loadAdvancedColumnsFromManager(excludeAuto) {
+        const sourceConnId = moduleData.sourceConnectionId;
+        const targetConnId = moduleData.targetConnectionId;
+
+        if (!sourceConnId || !targetConnId) {
+            document.getElementById('sourceColumnList').innerHTML = '<div class="alert alert-warning m-2"><i class="bi bi-exclamation-triangle me-1"></i>하위 모듈 연결 실패 및 DB 연결 미설정.<br>모듈 설정에서 DB 연결을 설정하거나 하위 모듈이 실행 중인지 확인하세요.</div>';
+            document.getElementById('targetColumnList').innerHTML = '<div class="alert alert-warning m-2"><i class="bi bi-exclamation-triangle me-1"></i>하위 모듈 연결 실패 및 DB 연결 미설정.</div>';
+            return;
+        }
+
+        document.getElementById('sourceColumnList').innerHTML = '<div class="text-center text-muted py-5"><div class="spinner-border spinner-border-sm me-1"></div>관리자 DB에서 컬럼 조회 중...</div>';
+        document.getElementById('targetColumnList').innerHTML = '<div class="text-center text-muted py-5"><div class="spinner-border spinner-border-sm me-1"></div>관리자 DB에서 컬럼 조회 중...</div>';
+
+        const url = `${contextPath}api/mapping/metadata/compare?sourceConnectionId=${encodeURIComponent(sourceConnId)}&sourceTable=${encodeURIComponent(advSourceTable)}&targetConnectionId=${encodeURIComponent(targetConnId)}&targetTable=${encodeURIComponent(advTargetTable)}&excludeTargetAutoGenerated=${excludeAuto}`;
+
+        fetch(url)
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    advSourceColumns = result.sourceColumns || [];
+                    advTargetColumns = result.targetColumns || [];
+                    renderSourceColumns();
+                    renderTargetColumns();
+                    renderCurrentMappings();
+                    updateMappingCounts();
+                } else {
+                    document.getElementById('sourceColumnList').innerHTML = `<div class="alert alert-danger m-2">${result.message || '컬럼 조회 실패'}</div>`;
+                    document.getElementById('targetColumnList').innerHTML = `<div class="alert alert-danger m-2">${result.message || '컬럼 조회 실패'}</div>`;
+                }
+            })
+            .catch(error => {
+                console.error('컬럼 메타데이터 조회 실패:', error);
+                document.getElementById('sourceColumnList').innerHTML = `<div class="alert alert-danger m-2">API 호출 실패: ${error}</div>`;
+                document.getElementById('targetColumnList').innerHTML = `<div class="alert alert-danger m-2">API 호출 실패: ${error}</div>`;
+            });
+    }
+
+    function getTypeGroup(dataType) {
+        if (!dataType) return 'OTHER';
+        const upper = dataType.toUpperCase();
+        if (upper.includes('VARCHAR') || upper.includes('CHAR') || upper.includes('TEXT') || upper.includes('CLOB') || upper.includes('STRING')) {
+            return 'STRING';
+        } else if (upper.includes('INT') || upper.includes('NUMBER') || upper.includes('NUMERIC') || upper.includes('DECIMAL') || upper.includes('FLOAT') || upper.includes('DOUBLE')) {
+            return 'NUMBER';
+        } else if (upper.includes('DATE') || upper.includes('TIME') || upper.includes('TIMESTAMP')) {
+            return 'DATE';
+        } else if (upper.includes('BOOL') || upper.includes('BIT')) {
+            return 'BOOLEAN';
+        } else if (upper.includes('BLOB') || upper.includes('BINARY') || upper.includes('BYTEA')) {
+            return 'BINARY';
+        }
+        return 'OTHER';
+    }
+
+    function isTypeCompatible(sourceTypeGroup, targetTypeGroup) {
+        if (!sourceTypeGroup || !targetTypeGroup) return true;
+        if (sourceTypeGroup === targetTypeGroup) return true;
+        if (sourceTypeGroup === 'OTHER' || targetTypeGroup === 'OTHER') return true;
+        return false;
+    }
+
+    function renderSourceColumns() {
+        const container = document.getElementById('sourceColumnList');
+        document.getElementById('sourceColumnCount').textContent = advSourceColumns.length + '개';
+
+        if (advSourceColumns.length === 0) {
+            container.innerHTML = '<div class="text-center text-muted py-4">컬럼이 없습니다.</div>';
+            return;
+        }
+
+        let html = '';
+        advSourceColumns.forEach(col => {
+            const isMapped = advColumnMappings.some(m => m.sourceColumn === col.columnName);
+            const isSelected = advSelectedSourceColumn && advSelectedSourceColumn.columnName === col.columnName;
+            const typeGroup = col.typeGroup || getTypeGroup(col.dataType);
+            const isPk = col.primaryKey === true;
+
+            html += `
+                <div class="column-card ${isMapped ? 'mapped' : ''} ${isSelected ? 'selected' : ''} ${isPk ? 'border-warning' : ''}"
+                     onclick="selectSourceColumn('${col.columnName}', '${col.dataType || ''}', '${typeGroup}', ${isPk})"
+                     data-column="${col.columnName}" data-type="${col.dataType || ''}" data-group="${typeGroup}">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="col-name">${isPk ? '<i class="bi bi-key-fill text-warning me-1"></i>' : ''}${col.columnName}</span>
+                        <span class="badge type-badge ${getTypeBadgeClass(typeGroup)}">${col.dataType || 'UNKNOWN'}</span>
+                    </div>
+                    <div class="col-meta">
+                        ${col.columnComment ? '<i class="bi bi-chat-left-text me-1"></i>' + col.columnComment : ''}
+                        ${col.nullable === false ? '<span class="badge bg-warning text-dark ms-1">NOT NULL</span>' : ''}
+                        ${isPk ? '<span class="badge bg-dark ms-1">PK</span>' : ''}
+                        ${isMapped ? '<span class="badge bg-success ms-1"><i class="bi bi-check"></i> 매핑됨</span>' : ''}
+                    </div>
+                </div>
+            `;
+        });
+        container.innerHTML = html;
+    }
+
+    function renderTargetColumns() {
+        const container = document.getElementById('targetColumnList');
+        document.getElementById('targetColumnCount').textContent = advTargetColumns.length + '개';
+
+        if (advTargetColumns.length === 0) {
+            container.innerHTML = '<div class="text-center text-muted py-4">컬럼이 없습니다.</div>';
+            return;
+        }
+
+        let html = '';
+        advTargetColumns.forEach(col => {
+            const isMapped = advColumnMappings.some(m => m.targetColumn === col.columnName);
+            const typeGroup = col.typeGroup || getTypeGroup(col.dataType);
+
+            // Source가 선택된 경우 호환성 체크
+            let isIncompatible = false;
+            if (advSelectedSourceColumn && !isMapped) {
+                isIncompatible = !isTypeCompatible(advSelectedSourceColumn.typeGroup, typeGroup);
+            }
+
+            html += `
+                <div class="column-card ${isMapped ? 'mapped' : ''} ${isIncompatible ? 'incompatible' : ''}"
+                     onclick="selectTargetColumn('${col.columnName}', '${col.dataType || ''}', '${typeGroup}', ${isIncompatible})"
+                     data-column="${col.columnName}" data-type="${col.dataType || ''}" data-group="${typeGroup}">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="col-name">${col.columnName}</span>
+                        <span class="badge type-badge ${getTypeBadgeClass(typeGroup)}">${col.dataType || 'UNKNOWN'}</span>
+                    </div>
+                    <div class="col-meta">
+                        ${col.columnComment ? '<i class="bi bi-chat-left-text me-1"></i>' + col.columnComment : ''}
+                        ${col.nullable === false ? '<span class="badge bg-warning text-dark ms-1">NOT NULL</span>' : ''}
+                        ${col.primaryKey ? '<span class="badge bg-dark ms-1">PK</span>' : ''}
+                        ${isMapped ? '<span class="badge bg-success ms-1"><i class="bi bi-check"></i> 매핑됨</span>' : ''}
+                        ${isIncompatible ? '<span class="badge bg-danger ms-1"><i class="bi bi-x"></i> 비호환</span>' : ''}
+                    </div>
+                </div>
+            `;
+        });
+        container.innerHTML = html;
+    }
+
+    function getTypeBadgeClass(typeGroup) {
+        switch (typeGroup) {
+            case 'STRING': return 'bg-info';
+            case 'NUMBER': return 'bg-primary';
+            case 'DATE': return 'bg-warning text-dark';
+            case 'BOOLEAN': return 'bg-secondary';
+            case 'BINARY': return 'bg-dark';
+            default: return 'bg-secondary';
+        }
+    }
+
+    function selectSourceColumn(columnName, dataType, typeGroup, isPrimaryKey) {
+        // 이미 매핑된 컬럼이면 무시
+        if (advColumnMappings.some(m => m.sourceColumn === columnName)) {
+            alert('이미 매핑된 Source 컬럼입니다.');
+            return;
+        }
+
+        advSelectedSourceColumn = { columnName, dataType, typeGroup, isPrimaryKey };
+
+        // 선택 정보 표시
+        document.getElementById('selectedSourceInfo').classList.remove('d-none');
+        document.getElementById('selectedSourceName').textContent = columnName + (isPrimaryKey ? ' (PK)' : '');
+        document.getElementById('selectedSourceType').textContent = dataType || 'UNKNOWN';
+
+        // UI 업데이트
+        renderSourceColumns();
+        renderTargetColumns(); // Target 컬럼 호환성 표시 업데이트
+    }
+
+    function selectTargetColumn(columnName, dataType, typeGroup, isIncompatible) {
+        if (!advSelectedSourceColumn) {
+            alert('먼저 Source 컬럼을 선택하세요.');
+            return;
+        }
+
+        if (isIncompatible) {
+            alert('호환되지 않는 타입입니다.\nSource: ' + advSelectedSourceColumn.typeGroup + ' → Target: ' + typeGroup);
+            return;
+        }
+
+        // 이미 매핑된 Target 컬럼이면 무시
+        if (advColumnMappings.some(m => m.targetColumn === columnName)) {
+            alert('이미 매핑된 Target 컬럼입니다.');
+            return;
+        }
+
+        // 매핑 추가
+        advColumnMappings.push({
+            sourceColumn: advSelectedSourceColumn.columnName,
+            sourceColumnType: advSelectedSourceColumn.dataType,
+            targetColumn: columnName,
+            targetColumnType: dataType,
+            sourceTypeGroup: advSelectedSourceColumn.typeGroup,
+            targetTypeGroup: typeGroup
+        });
+
+        // 선택 초기화
+        clearColumnSelection();
+
+        // UI 업데이트
+        renderSourceColumns();
+        renderTargetColumns();
+        renderCurrentMappings();
+        updateMappingCounts();
+    }
+
+    function clearColumnSelection() {
+        advSelectedSourceColumn = null;
+        document.getElementById('selectedSourceInfo').classList.add('d-none');
+        renderSourceColumns();
+        renderTargetColumns();
+    }
+
+    function renderCurrentMappings() {
+        const container = document.getElementById('currentMappingsList');
+
+        if (advColumnMappings.length === 0) {
+            container.innerHTML = '<div class="text-center text-muted py-3">매핑된 컬럼이 없습니다.</div>';
+            return;
+        }
+
+        let html = '<div class="row">';
+        advColumnMappings.forEach((mapping, idx) => {
+            const isNew = !mapping.mappingId;
+            html += `
+                <div class="col-md-6">
+                    <div class="mapping-item ${isNew ? 'border-primary' : ''}">
+                        <span class="source-col">
+                            ${mapping.sourceColumn}
+                            <span class="badge ${getTypeBadgeClass(mapping.sourceTypeGroup)} type-badge ms-1">${mapping.sourceColumnType || '-'}</span>
+                        </span>
+                        <span class="arrow"><i class="bi bi-arrow-right"></i></span>
+                        <span class="target-col">
+                            ${mapping.targetColumn}
+                            <span class="badge ${getTypeBadgeClass(mapping.targetTypeGroup)} type-badge ms-1">${mapping.targetColumnType || '-'}</span>
+                        </span>
+                        <button class="btn btn-outline-danger btn-sm remove-btn ms-2" onclick="removeMappingItem(${idx})" title="매핑 제거">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        });
+        html += '</div>';
+        container.innerHTML = html;
+    }
+
+    function removeMappingItem(idx) {
+        advColumnMappings.splice(idx, 1);
+        renderSourceColumns();
+        renderTargetColumns();
+        renderCurrentMappings();
+        updateMappingCounts();
+    }
+
+    function updateMappingCounts() {
+        const mapped = advColumnMappings.length;
+        const unmapped = advSourceColumns.length - mapped;
+        document.getElementById('mappedCountBadge').textContent = '매핑됨: ' + mapped;
+        document.getElementById('unmappedCountBadge').textContent = '미매핑: ' + (unmapped > 0 ? unmapped : 0);
+    }
+
+    function saveAllColumnMappings() {
+        if (advColumnMappings.length === 0) {
+            alert('저장할 매핑이 없습니다.');
+            return;
+        }
+
+        // 저장할 데이터 구성
+        const mappingsToSave = advColumnMappings.map(m => ({
+            mappingId: m.mappingId || null,
+            moduleId: moduleId,
+            sourceTable: advSourceTable,
+            sourceColumn: m.sourceColumn,
+            sourceColumnType: m.sourceColumnType,
+            targetTable: advTargetTable,
+            targetColumn: m.targetColumn,
+            targetColumnType: m.targetColumnType,
+            isPrimaryKey: m.isPrimaryKey || 'N',
+            isRequired: m.isRequired || 'N',
+            useYn: 'Y'
+        }));
+
+        fetch(`${contextPath}api/mapping/column/batch`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(mappingsToSave)
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                alert(result.message || '컬럼 매핑이 저장되었습니다.');
+                advancedColumnMappingModal.hide();
+                // 테이블 매핑의 컬럼 목록 새로고침
+                if (advCurrentTableMappingId) {
+                    loadColumnMappingsForTable(advCurrentTableMappingId, advSourceTable, advTargetTable);
+                }
+            } else {
+                alert('저장 실패: ' + result.message);
+            }
+        })
+        .catch(error => alert('API 호출 실패: ' + error));
     }
 </script>
 </body>

@@ -23,6 +23,14 @@ public class ColumnMappingDto {
     private String sourceColumn;
     private String targetTable;
     private String targetColumn;
+    private String sourceColumnType;
+    private String targetColumnType;
+    private String transformRule;
+    private String defaultValue;
+    private Integer sortOrder;
+    private String isPrimaryKey;
+    private String isRequired;
+    private String useYn;
     private LocalDateTime regDt;
     private LocalDateTime updDt;
 
@@ -34,6 +42,14 @@ public class ColumnMappingDto {
                 .sourceColumn(entity.getSourceColumn())
                 .targetTable(entity.getTargetTable())
                 .targetColumn(entity.getTargetColumn())
+                .sourceColumnType(entity.getSourceColumnType())
+                .targetColumnType(entity.getTargetColumnType())
+                .transformRule(entity.getTransformRule())
+                .defaultValue(entity.getDefaultValue())
+                .sortOrder(entity.getSortOrder())
+                .isPrimaryKey(entity.getIsPrimaryKey())
+                .isRequired(entity.getIsRequired())
+                .useYn(entity.getUseYn())
                 .regDt(entity.getRegDt())
                 .updDt(entity.getUpdDt())
                 .build();
@@ -47,6 +63,14 @@ public class ColumnMappingDto {
                 .sourceColumn(this.sourceColumn)
                 .targetTable(this.targetTable)
                 .targetColumn(this.targetColumn)
+                .sourceColumnType(this.sourceColumnType)
+                .targetColumnType(this.targetColumnType)
+                .transformRule(this.transformRule)
+                .defaultValue(this.defaultValue)
+                .sortOrder(this.sortOrder)
+                .isPrimaryKey(this.isPrimaryKey)
+                .isRequired(this.isRequired)
+                .useYn(this.useYn)
                 .build();
     }
 }

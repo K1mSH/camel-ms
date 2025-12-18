@@ -41,6 +41,18 @@ public class SyncModuleEntity {
     @Column(name = "MODULE_URL", length = 500)
     private String moduleUrl;
 
+    /**
+     * Source DB 연결 ID (검증용)
+     */
+    @Column(name = "SOURCE_CONNECTION_ID", length = 50)
+    private String sourceConnectionId;
+
+    /**
+     * Target DB 연결 ID (검증용)
+     */
+    @Column(name = "TARGET_CONNECTION_ID", length = 50)
+    private String targetConnectionId;
+
     @Column(name = "USE_YN", length = 1)
     @Builder.Default
     private String useYn = "Y";
@@ -58,6 +70,32 @@ public class SyncModuleEntity {
     @Column(name = "TIMEOUT_MINUTES")
     @Builder.Default
     private Integer timeoutMinutes = 60;
+
+    /**
+     * 동기화 기간 모드: RELATIVE (상대적, 현재 기준 N시간 전) / ABSOLUTE (절대적, 특정 기간)
+     */
+    @Column(name = "SYNC_PERIOD_MODE", length = 20)
+    @Builder.Default
+    private String syncPeriodMode = "RELATIVE";
+
+    /**
+     * 상대적 시간: 현재시간 기준 N시간 전 데이터 동기화
+     */
+    @Column(name = "SYNC_HOURS_BEFORE")
+    @Builder.Default
+    private Integer syncHoursBefore = 24;
+
+    /**
+     * 절대적 기간: 시작일시 (수동 실행용)
+     */
+    @Column(name = "SYNC_START_DT")
+    private LocalDateTime syncStartDt;
+
+    /**
+     * 절대적 기간: 종료일시 (수동 실행용)
+     */
+    @Column(name = "SYNC_END_DT")
+    private LocalDateTime syncEndDt;
 
     @Column(name = "LAST_EXEC_TIME")
     private LocalDateTime lastExecTime;
@@ -79,5 +117,37 @@ public class SyncModuleEntity {
 
     public boolean isExternalModule() {
         return "EXTERNAL".equalsIgnoreCase(this.moduleType);
+    }
+
+    /**
+     * 상대적 기간 모드인지 확인
+     */
+    public boolean isRelativeMode() {
+        return "RELATIVE".equalsIgnoreCase(this.syncPeriodMode);
+    }
+
+    /**
+     * 실제 동기화 시작일시 반환
+     * - RELATIVE 모드: 현재시간 - N시간
+     * - ABSOLUTE 모드: 설정된 syncStartDt
+     */
+    public LocalDateTime getEffectiveStartDt() {
+        if (isRelativeMode()) {
+            int hours = syncHoursBefore != null ? syncHoursBefore : 24;
+            return LocalDateTime.now().minusHours(hours);
+        }
+        return syncStartDt;
+    }
+
+    /**
+     * 실제 동기화 종료일시 반환
+     * - RELATIVE 모드: 현재시간
+     * - ABSOLUTE 모드: 설정된 syncEndDt
+     */
+    public LocalDateTime getEffectiveEndDt() {
+        if (isRelativeMode()) {
+            return LocalDateTime.now();
+        }
+        return syncEndDt;
     }
 }

@@ -1,5 +1,6 @@
 package com.gims.camel.service;
 
+import com.gims.camel.dto.ColumnMetadataDto;
 import com.gims.camel.dto.DbConnectionDto;
 import com.gims.camel.entity.DbConnectionEntity;
 import com.gims.camel.repository.DbConnectionRepository;
@@ -16,9 +17,7 @@ import javax.annotation.PreDestroy;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
@@ -420,6 +419,65 @@ public class DynamicDataSourceService {
         return migrated;
     }
 
+    // ==================== SQL 실행 ====================
+
+    /**
+     * COUNT 쿼리 실행 (connectionId 기반)
+     */
+    public Long executeCount(String connectionId, String sql) {
+        JdbcTemplate jdbcTemplate = getJdbcTemplate(connectionId);
+        Long result = jdbcTemplate.queryForObject(sql, Long.class);
+        return result != null ? result : 0L;
+    }
+
+    /**
+     * 단일 컬럼 조회 쿼리 실행 (connectionId 기반)
+     */
+    public List<String> executeQuery(String connectionId, String sql, String columnName) {
+        JdbcTemplate jdbcTemplate = getJdbcTemplate(connectionId);
+        return jdbcTemplate.query(sql, (rs, rowNum) -> {
+            Object val = rs.getObject(columnName);
+            return val != null ? val.toString() : null;
+        });
+    }
+
+    /**
+     * 테이블 레코드 건수 조회
+     */
+    public Long countTableRecords(String connectionId, String tableName) {
+        String sql = "SELECT COUNT(*) FROM " + tableName;
+        return executeCount(connectionId, sql);
+    }
+
+    /**
+     * 테이블에서 특정 컬럼의 ID 목록 조회
+     */
+    public List<String> getIdList(String connectionId, String tableName, String idColumn) {
+        String sql = "SELECT " + idColumn + " FROM " + tableName;
+        return executeQuery(connectionId, sql, idColumn);
+    }
+
+    /**
+     * 테이블에서 기간 조건으로 ID 목록 조회 (REG_DT 또는 UPD_DT 기준)
+     */
+    public List<String> getIdListWithPeriod(String connectionId, String tableName, String idColumn,
+                                             LocalDateTime startDt, LocalDateTime endDt, String dateColumn) {
+        StringBuilder sql = new StringBuilder();
+        sql.append("SELECT ").append(idColumn).append(" FROM ").append(tableName);
+
+        if (startDt != null || endDt != null) {
+            sql.append(" WHERE 1=1");
+            if (startDt != null) {
+                sql.append(" AND ").append(dateColumn).append(" >= '").append(startDt).append("'");
+            }
+            if (endDt != null) {
+                sql.append(" AND ").append(dateColumn).append(" <= '").append(endDt).append("'");
+            }
+        }
+
+        return executeQuery(connectionId, sql.toString(), idColumn);
+    }
+
     // ==================== 기본 DataSource 관리 ====================
 
     /**
@@ -442,5 +500,338 @@ public class DynamicDataSourceService {
         // 새 기본 연결 설정
         dto.setIsDefault("Y");
         return saveConnection(dto);
+    }
+
+    // ==================== 테이블 컬럼 메타데이터 조회 ====================
+
+    /**
+     * 테이블의 컬럼 메타데이터 조회
+     * @param connectionId DB 연결 ID
+     * @param tableName 테이블명 (스키마.테이블명 또는 테이블명)
+     * @return 컬럼 메타데이터 목록
+     */
+    public List<ColumnMetadataDto> getTableColumns(String connectionId, String tableName) {
+        DbConnectionEntity connection = connectionRepository.findById(connectionId)
+                .orElseThrow(() -> new RuntimeException("DB 연결정보를 찾을 수 없습니다: " + connectionId));
+
+        String dbType = connection.getDbType().toUpperCase();
+        String schemaName = connection.getSchemaName();
+
+        // 테이블명에 스키마가 포함되어 있으면 분리
+        String actualSchema = schemaName;
+        String actualTable = tableName;
+        if (tableName.contains(".")) {
+            String[] parts = tableName.split("\\.", 2);
+            actualSchema = parts[0];
+            actualTable = parts[1];
+        }
+
+        log.debug("컬럼 메타데이터 조회: connectionId={}, schema={}, table={}, dbType={}",
+                connectionId, actualSchema, actualTable, dbType);
+
+        JdbcTemplate jdbcTemplate = getJdbcTemplate(connectionId);
+        List<ColumnMetadataDto> columns;
+
+        switch (dbType) {
+            case "ORACLE":
+            case "ORACLE_SERVICE":
+                columns = getOracleColumns(jdbcTemplate, actualSchema, actualTable);
+                break;
+            case "POSTGRESQL":
+                columns = getPostgresColumns(jdbcTemplate, actualSchema, actualTable);
+                break;
+            case "MYSQL":
+            case "MARIADB":
+                columns = getMysqlColumns(jdbcTemplate, actualSchema, actualTable);
+                break;
+            case "MSSQL":
+                columns = getMssqlColumns(jdbcTemplate, actualSchema, actualTable);
+                break;
+            default:
+                columns = getGenericColumns(jdbcTemplate, actualSchema, actualTable);
+        }
+
+        // PK 정보 조회 및 설정
+        Set<String> pkColumns = getPrimaryKeyColumns(jdbcTemplate, dbType, actualSchema, actualTable);
+        for (ColumnMetadataDto col : columns) {
+            col.setPrimaryKey(pkColumns.contains(col.getColumnName().toUpperCase()));
+            col.normalizeType();
+            col.detectAutoGenerated();
+        }
+
+        log.info("컬럼 메타데이터 조회 완료: table={}, columns={}", tableName, columns.size());
+        return columns;
+    }
+
+    /**
+     * Oracle 컬럼 메타데이터 조회
+     */
+    private List<ColumnMetadataDto> getOracleColumns(JdbcTemplate jdbcTemplate, String schema, String tableName) {
+        String sql = "SELECT c.COLUMN_NAME, c.DATA_TYPE, c.DATA_LENGTH, c.DATA_SCALE, " +
+                "c.NULLABLE, c.COLUMN_ID, c.DATA_DEFAULT, " +
+                "cm.COMMENTS " +
+                "FROM ALL_TAB_COLUMNS c " +
+                "LEFT JOIN ALL_COL_COMMENTS cm ON c.OWNER = cm.OWNER " +
+                "AND c.TABLE_NAME = cm.TABLE_NAME AND c.COLUMN_NAME = cm.COLUMN_NAME " +
+                "WHERE c.TABLE_NAME = ? ";
+
+        List<Object> params = new ArrayList<>();
+        params.add(tableName.toUpperCase());
+
+        if (schema != null && !schema.isEmpty()) {
+            sql += "AND c.OWNER = ? ";
+            params.add(schema.toUpperCase());
+        }
+        sql += "ORDER BY c.COLUMN_ID";
+
+        return jdbcTemplate.query(sql, params.toArray(), (rs, rowNum) -> ColumnMetadataDto.builder()
+                .columnName(rs.getString("COLUMN_NAME"))
+                .dataType(rs.getString("DATA_TYPE"))
+                .columnLength(rs.getInt("DATA_LENGTH"))
+                .columnScale(rs.getInt("DATA_SCALE"))
+                .nullable("Y".equals(rs.getString("NULLABLE")))
+                .ordinalPosition(rs.getInt("COLUMN_ID"))
+                .defaultValue(rs.getString("DATA_DEFAULT"))
+                .columnComment(rs.getString("COMMENTS"))
+                .build());
+    }
+
+    /**
+     * PostgreSQL 컬럼 메타데이터 조회
+     */
+    private List<ColumnMetadataDto> getPostgresColumns(JdbcTemplate jdbcTemplate, String schema, String tableName) {
+        String actualSchema = (schema != null && !schema.isEmpty()) ? schema : "public";
+
+        String sql = "SELECT c.column_name, c.data_type, c.character_maximum_length, c.numeric_scale, " +
+                "c.is_nullable, c.ordinal_position, c.column_default, " +
+                "pg_catalog.col_description(format('%s.%s', c.table_schema, c.table_name)::regclass::oid, c.ordinal_position) as column_comment " +
+                "FROM information_schema.columns c " +
+                "WHERE c.table_name = ? AND c.table_schema = ? " +
+                "ORDER BY c.ordinal_position";
+
+        return jdbcTemplate.query(sql, new Object[]{tableName.toLowerCase(), actualSchema.toLowerCase()}, (rs, rowNum) -> ColumnMetadataDto.builder()
+                .columnName(rs.getString("column_name"))
+                .dataType(rs.getString("data_type"))
+                .columnLength(rs.getObject("character_maximum_length") != null ? rs.getInt("character_maximum_length") : null)
+                .columnScale(rs.getObject("numeric_scale") != null ? rs.getInt("numeric_scale") : null)
+                .nullable("YES".equals(rs.getString("is_nullable")))
+                .ordinalPosition(rs.getInt("ordinal_position"))
+                .defaultValue(rs.getString("column_default"))
+                .columnComment(rs.getString("column_comment"))
+                .build());
+    }
+
+    /**
+     * MySQL/MariaDB 컬럼 메타데이터 조회
+     */
+    private List<ColumnMetadataDto> getMysqlColumns(JdbcTemplate jdbcTemplate, String schema, String tableName) {
+        String sql = "SELECT COLUMN_NAME, DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, NUMERIC_SCALE, " +
+                "IS_NULLABLE, ORDINAL_POSITION, COLUMN_DEFAULT, COLUMN_COMMENT " +
+                "FROM INFORMATION_SCHEMA.COLUMNS " +
+                "WHERE TABLE_NAME = ? ";
+
+        List<Object> params = new ArrayList<>();
+        params.add(tableName);
+
+        if (schema != null && !schema.isEmpty()) {
+            sql += "AND TABLE_SCHEMA = ? ";
+            params.add(schema);
+        }
+        sql += "ORDER BY ORDINAL_POSITION";
+
+        return jdbcTemplate.query(sql, params.toArray(), (rs, rowNum) -> ColumnMetadataDto.builder()
+                .columnName(rs.getString("COLUMN_NAME"))
+                .dataType(rs.getString("DATA_TYPE"))
+                .columnLength(rs.getObject("CHARACTER_MAXIMUM_LENGTH") != null ? rs.getInt("CHARACTER_MAXIMUM_LENGTH") : null)
+                .columnScale(rs.getObject("NUMERIC_SCALE") != null ? rs.getInt("NUMERIC_SCALE") : null)
+                .nullable("YES".equals(rs.getString("IS_NULLABLE")))
+                .ordinalPosition(rs.getInt("ORDINAL_POSITION"))
+                .defaultValue(rs.getString("COLUMN_DEFAULT"))
+                .columnComment(rs.getString("COLUMN_COMMENT"))
+                .build());
+    }
+
+    /**
+     * MSSQL 컬럼 메타데이터 조회
+     */
+    private List<ColumnMetadataDto> getMssqlColumns(JdbcTemplate jdbcTemplate, String schema, String tableName) {
+        String actualSchema = (schema != null && !schema.isEmpty()) ? schema : "dbo";
+
+        String sql = "SELECT c.COLUMN_NAME, c.DATA_TYPE, c.CHARACTER_MAXIMUM_LENGTH, c.NUMERIC_SCALE, " +
+                "c.IS_NULLABLE, c.ORDINAL_POSITION, c.COLUMN_DEFAULT, " +
+                "ep.value as COLUMN_COMMENT " +
+                "FROM INFORMATION_SCHEMA.COLUMNS c " +
+                "LEFT JOIN sys.extended_properties ep ON " +
+                "ep.major_id = OBJECT_ID(c.TABLE_SCHEMA + '.' + c.TABLE_NAME) " +
+                "AND ep.minor_id = c.ORDINAL_POSITION AND ep.name = 'MS_Description' " +
+                "WHERE c.TABLE_NAME = ? AND c.TABLE_SCHEMA = ? " +
+                "ORDER BY c.ORDINAL_POSITION";
+
+        return jdbcTemplate.query(sql, new Object[]{tableName, actualSchema}, (rs, rowNum) -> ColumnMetadataDto.builder()
+                .columnName(rs.getString("COLUMN_NAME"))
+                .dataType(rs.getString("DATA_TYPE"))
+                .columnLength(rs.getObject("CHARACTER_MAXIMUM_LENGTH") != null ? rs.getInt("CHARACTER_MAXIMUM_LENGTH") : null)
+                .columnScale(rs.getObject("NUMERIC_SCALE") != null ? rs.getInt("NUMERIC_SCALE") : null)
+                .nullable("YES".equals(rs.getString("IS_NULLABLE")))
+                .ordinalPosition(rs.getInt("ORDINAL_POSITION"))
+                .defaultValue(rs.getString("COLUMN_DEFAULT"))
+                .columnComment(rs.getString("COLUMN_COMMENT") != null ? rs.getString("COLUMN_COMMENT").toString() : null)
+                .build());
+    }
+
+    /**
+     * 일반 JDBC 메타데이터로 컬럼 조회 (fallback)
+     */
+    private List<ColumnMetadataDto> getGenericColumns(JdbcTemplate jdbcTemplate, String schema, String tableName) {
+        List<ColumnMetadataDto> columns = new ArrayList<>();
+
+        try (Connection conn = jdbcTemplate.getDataSource().getConnection()) {
+            var metaData = conn.getMetaData();
+            var rs = metaData.getColumns(null, schema, tableName, null);
+
+            int position = 0;
+            while (rs.next()) {
+                columns.add(ColumnMetadataDto.builder()
+                        .columnName(rs.getString("COLUMN_NAME"))
+                        .dataType(rs.getString("TYPE_NAME"))
+                        .columnLength(rs.getInt("COLUMN_SIZE"))
+                        .columnScale(rs.getInt("DECIMAL_DIGITS"))
+                        .nullable(rs.getInt("NULLABLE") == 1)
+                        .ordinalPosition(++position)
+                        .defaultValue(rs.getString("COLUMN_DEF"))
+                        .columnComment(rs.getString("REMARKS"))
+                        .build());
+            }
+        } catch (SQLException e) {
+            log.error("일반 컬럼 메타데이터 조회 실패: {}", e.getMessage());
+            throw new RuntimeException("컬럼 메타데이터 조회 실패: " + e.getMessage(), e);
+        }
+
+        return columns;
+    }
+
+    /**
+     * Primary Key 컬럼 조회
+     */
+    private Set<String> getPrimaryKeyColumns(JdbcTemplate jdbcTemplate, String dbType, String schema, String tableName) {
+        Set<String> pkColumns = new HashSet<>();
+
+        try {
+            String sql;
+            List<Object> params = new ArrayList<>();
+
+            switch (dbType) {
+                case "ORACLE":
+                case "ORACLE_SERVICE":
+                    sql = "SELECT cols.column_name FROM all_constraints cons, all_cons_columns cols " +
+                            "WHERE cons.constraint_type = 'P' AND cons.constraint_name = cols.constraint_name " +
+                            "AND cons.owner = cols.owner AND cols.table_name = ?";
+                    params.add(tableName.toUpperCase());
+                    if (schema != null && !schema.isEmpty()) {
+                        sql += " AND cols.owner = ?";
+                        params.add(schema.toUpperCase());
+                    }
+                    break;
+
+                case "POSTGRESQL":
+                    sql = "SELECT a.attname as column_name FROM pg_index i " +
+                            "JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY(i.indkey) " +
+                            "WHERE i.indrelid = ?::regclass AND i.indisprimary";
+                    String fullName = (schema != null && !schema.isEmpty()) ?
+                            schema + "." + tableName : tableName;
+                    params.add(fullName);
+                    break;
+
+                case "MYSQL":
+                case "MARIADB":
+                    sql = "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE " +
+                            "WHERE TABLE_NAME = ? AND CONSTRAINT_NAME = 'PRIMARY'";
+                    params.add(tableName);
+                    if (schema != null && !schema.isEmpty()) {
+                        sql += " AND TABLE_SCHEMA = ?";
+                        params.add(schema);
+                    }
+                    break;
+
+                case "MSSQL":
+                    sql = "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE " +
+                            "WHERE TABLE_NAME = ? AND CONSTRAINT_NAME LIKE 'PK_%'";
+                    params.add(tableName);
+                    if (schema != null && !schema.isEmpty()) {
+                        sql += " AND TABLE_SCHEMA = ?";
+                        params.add(schema);
+                    }
+                    break;
+
+                default:
+                    return pkColumns;
+            }
+
+            List<String> result = jdbcTemplate.queryForList(sql, params.toArray(), String.class);
+            result.forEach(col -> pkColumns.add(col.toUpperCase()));
+
+        } catch (Exception e) {
+            log.warn("PK 컬럼 조회 실패: {}", e.getMessage());
+        }
+
+        return pkColumns;
+    }
+
+    /**
+     * 테이블 목록 조회
+     */
+    public List<String> getTableList(String connectionId) {
+        DbConnectionEntity connection = connectionRepository.findById(connectionId)
+                .orElseThrow(() -> new RuntimeException("DB 연결정보를 찾을 수 없습니다: " + connectionId));
+
+        String dbType = connection.getDbType().toUpperCase();
+        String schema = connection.getSchemaName();
+        JdbcTemplate jdbcTemplate = getJdbcTemplate(connectionId);
+
+        String sql;
+        List<Object> params = new ArrayList<>();
+
+        switch (dbType) {
+            case "ORACLE":
+            case "ORACLE_SERVICE":
+                sql = "SELECT TABLE_NAME FROM ALL_TABLES WHERE 1=1";
+                if (schema != null && !schema.isEmpty()) {
+                    sql += " AND OWNER = ?";
+                    params.add(schema.toUpperCase());
+                }
+                sql += " ORDER BY TABLE_NAME";
+                break;
+
+            case "POSTGRESQL":
+                sql = "SELECT table_name FROM information_schema.tables " +
+                        "WHERE table_type = 'BASE TABLE' AND table_schema = ?";
+                params.add(schema != null && !schema.isEmpty() ? schema : "public");
+                sql += " ORDER BY table_name";
+                break;
+
+            case "MYSQL":
+            case "MARIADB":
+                sql = "SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_TYPE = 'BASE TABLE'";
+                if (schema != null && !schema.isEmpty()) {
+                    sql += " AND TABLE_SCHEMA = ?";
+                    params.add(schema);
+                }
+                sql += " ORDER BY TABLE_NAME";
+                break;
+
+            case "MSSQL":
+                sql = "SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_TYPE = 'BASE TABLE'";
+                if (schema != null && !schema.isEmpty()) {
+                    sql += " AND TABLE_SCHEMA = ?";
+                    params.add(schema);
+                }
+                sql += " ORDER BY TABLE_NAME";
+                break;
+
+            default:
+                return new ArrayList<>();
+        }
+
+        return jdbcTemplate.queryForList(sql, params.toArray(), String.class);
     }
 }

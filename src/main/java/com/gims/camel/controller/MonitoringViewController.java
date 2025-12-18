@@ -2,7 +2,9 @@ package com.gims.camel.controller;
 
 import com.gims.camel.entity.SyncModuleEntity;
 import com.gims.camel.repository.SyncModuleRepository;
+import com.gims.camel.service.MappingService;
 import com.gims.camel.service.ModuleMonitoringService;
+import com.gims.camel.service.SyncValidationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Controller;
@@ -24,6 +26,8 @@ public class MonitoringViewController {
 
     private final SyncModuleRepository moduleRepository;
     private final ModuleMonitoringService monitoringService;
+    private final SyncValidationService validationService;
+    private final MappingService mappingService;
 
     /**
      * 모니터링 대시보드 (전체 모듈 상태)
@@ -49,6 +53,9 @@ public class MonitoringViewController {
         model.addAttribute("module", module);
         model.addAttribute("currentStatus", monitoringService.getCurrentStatus(moduleId));
         model.addAttribute("errorLogs", monitoringService.getErrorLogsByModuleId(moduleId));
+        model.addAttribute("latestValidation", validationService.getLatestValidation(moduleId));
+        model.addAttribute("validationHistory", validationService.getValidationHistory(moduleId));
+        model.addAttribute("tableMappings", mappingService.getTableMappings(moduleId));
         return "monitoring/module-detail";
     }
 

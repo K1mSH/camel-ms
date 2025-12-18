@@ -39,6 +39,33 @@ public class TableMappingEntity {
     @Column(name = "TARGET_TABLE", length = 100, nullable = false)
     private String targetTable;
 
+    /**
+     * PK 컬럼명 (검증 시 ID 비교에 사용)
+     */
+    @Column(name = "PK_COLUMN", length = 100)
+    private String pkColumn;
+
+    /**
+     * Source에 저장된 PK가 Target에도 동일하게 저장되는 컬럼명
+     * (null이면 pkColumn과 동일)
+     */
+    @Column(name = "TARGET_PK_COLUMN", length = 100)
+    private String targetPkColumn;
+
+    /**
+     * Source 테이블에서 기간 필터링에 사용할 날짜 컬럼명
+     * (예: created_at, order_date, updated_at 등)
+     */
+    @Column(name = "SOURCE_DATE_COLUMN", length = 100)
+    private String sourceDateColumn;
+
+    /**
+     * 사용 여부
+     */
+    @Column(name = "USE_YN", length = 1)
+    @Builder.Default
+    private String useYn = "Y";
+
     @CreationTimestamp
     @Column(name = "REG_DT", updatable = false)
     private LocalDateTime regDt;

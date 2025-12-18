@@ -20,8 +20,9 @@ public class ModuleStatusDto {
     private String moduleId;
     private String moduleName;
     private String moduleUrl;
-    private String status;          // CONNECTED, DISCONNECTED, ERROR, UNKNOWN
+    private String status;          // CONNECTED, DISCONNECTED, ERROR, UNKNOWN, INACTIVE
     private String prevStatus;
+    private String useYn;           // Y: 활성, N: 비활성화
     private Long responseTimeMs;
     private Integer httpStatusCode;
     private String errorMessage;

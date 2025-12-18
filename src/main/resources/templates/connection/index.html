@@ -27,20 +27,23 @@
                 <h5 class="text-white">Camel Sync Manager</h5>
             </div>
             <ul class="nav flex-column">
+                <li class="nav-item"><small class="text-secondary px-3">Sync 모듈</small></li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/monitoring}"><i class="bi bi-activity me-2"></i>모듈 현황</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/monitoring/logs}"><i class="bi bi-exclamation-triangle me-2"></i>Sync 장애 로그</a>
+                </li>
+                <li class="nav-item mt-3"><small class="text-secondary px-3">프로시저</small></li>
                 <li class="nav-item">
                     <a class="nav-link" th:href="@{/procedure}"><i class="bi bi-play-circle me-2"></i>프로시저 관리</a>
                 </li>
                 <li class="nav-item">
+                    <a class="nav-link" th:href="@{/procedure/logs}"><i class="bi bi-journal-text me-2"></i>프로시저 실행 로그</a>
+                </li>
+                <li class="nav-item mt-3"><small class="text-secondary px-3">시스템</small></li>
+                <li class="nav-item">
                     <a class="nav-link active" th:href="@{/connection}"><i class="bi bi-database me-2"></i>DB 연결 관리</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" th:href="@{/procedure/logs}"><i class="bi bi-journal-text me-2"></i>실행 로그</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" th:href="@{/monitoring}"><i class="bi bi-activity me-2"></i>모듈 모니터링</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" th:href="@{/mapping}"><i class="bi bi-diagram-3 me-2"></i>테이블 매핑</a>
                 </li>
             </ul>
         </nav>

@@ -29,6 +29,7 @@ public class MappingService {
     private final TableMappingRepository tableMappingRepository;
     private final ColumnMappingRepository columnMappingRepository;
     private final SyncModuleRepository syncModuleRepository;
+    private final SubModuleMetadataService subModuleMetadataService;
 
     // ==================== 테이블 매핑 ====================
 
@@ -67,12 +68,36 @@ public class MappingService {
 
     /**
      * 테이블 매핑 저장
+     * PK 컬럼은 자동으로 감지하여 설정
      */
     @Transactional
     public TableMappingDto saveTableMapping(TableMappingDto dto) {
+        // PK 컬럼 자동 감지
+        if (dto.getPkColumn() == null || dto.getPkColumn().isEmpty()) {
+            try {
+                String sourcePk = subModuleMetadataService.getPkColumn(dto.getModuleId(), "source", dto.getSourceTable());
+                dto.setPkColumn(sourcePk);
+                log.info("Source PK 자동 감지: {} -> {}", dto.getSourceTable(), sourcePk);
+            } catch (Exception e) {
+                log.warn("Source PK 자동 감지 실패: {}", e.getMessage());
+            }
+        }
+
+        if (dto.getTargetPkColumn() == null || dto.getTargetPkColumn().isEmpty()) {
+            try {
+                String targetPk = subModuleMetadataService.getPkColumn(dto.getModuleId(), "target", dto.getTargetTable());
+                dto.setTargetPkColumn(targetPk);
+                log.info("Target PK 자동 감지: {} -> {}", dto.getTargetTable(), targetPk);
+            } catch (Exception e) {
+                log.warn("Target PK 자동 감지 실패: {}", e.getMessage());
+            }
+        }
+
         TableMappingEntity entity = dto.toEntity();
         TableMappingEntity saved = tableMappingRepository.save(entity);
-        log.info("테이블 매핑 저장 완료: {} -> {}", saved.getSourceTable(), saved.getTargetTable());
+        log.info("테이블 매핑 저장 완료: {} -> {}, PK: {} -> {}",
+                saved.getSourceTable(), saved.getTargetTable(),
+                saved.getPkColumn(), saved.getTargetPkColumn());
         return TableMappingDto.fromEntity(saved);
     }
 

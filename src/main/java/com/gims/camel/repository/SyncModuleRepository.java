@@ -16,6 +16,11 @@ public interface SyncModuleRepository extends JpaRepository<SyncModuleEntity, St
     List<SyncModuleEntity> findByUseYn(String useYn);
 
     /**
+     * 사용여부별 모듈 수 조회
+     */
+    long countByUseYn(String useYn);
+
+    /**
      * 활성화된 외부 모듈 조회
      */
     @Query("SELECT m FROM SyncModuleEntity m WHERE m.useYn = 'Y' AND m.moduleType = 'EXTERNAL'")

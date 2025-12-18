@@ -8,7 +8,18 @@
       "Bash(curl:*)",
       "Bash(python -m json.tool:*)",
       "Bash(git add:*)",
-      "Bash(git rm:*)"
+      "Bash(git rm:*)",
+      "Bash(timeout:*)",
+      "Bash(ping:*)",
+      "Bash(./gradlew.bat build:*)",
+      "Bash(cd:*)",
+      "Bash(gradlew.bat clean build:*)",
+      "Bash(D:)",
+      "Bash(cmd /c \"cd /d D:\\dev\\claude\\GIMS\\dbsync-sample-module && gradlew.bat clean build -x test\")",
+      "Bash(\"D:\\dev\\claude\\GIMS\\dbsync-sample-module\\gradlew.bat\" clean build -x test -p \"D:\\dev\\claude\\GIMS\\dbsync-sample-module\")",
+      "Bash(\"D:\\dev\\claude\\GIMS\\dbsync-manager-camel\\gradlew.bat\" clean build -x test -p \"D:\\dev\\claude\\GIMS\\dbsync-manager-camel\")",
+      "Bash(\"D:\\dev\\claude\\GIMS\\dbsync-manager-camel\\gradlew.bat\" build -x test -p \"D:\\dev\\claude\\GIMS\\dbsync-manager-camel\")",
+      "Bash(\"D:\\dev\\claude\\GIMS\\dbsync-sample-module\\gradlew.bat\" build -x test -p \"D:\\dev\\claude\\GIMS\\dbsync-sample-module\")"
     ],
     "deny": [],
     "ask": []

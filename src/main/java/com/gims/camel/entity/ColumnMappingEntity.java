@@ -42,6 +42,30 @@ public class ColumnMappingEntity {
     @Column(name = "TARGET_COLUMN", length = 100, nullable = false)
     private String targetColumn;
 
+    @Column(name = "SOURCE_COLUMN_TYPE", length = 50)
+    private String sourceColumnType;
+
+    @Column(name = "TARGET_COLUMN_TYPE", length = 50)
+    private String targetColumnType;
+
+    @Column(name = "TRANSFORM_RULE", length = 500)
+    private String transformRule;
+
+    @Column(name = "DEFAULT_VALUE", length = 200)
+    private String defaultValue;
+
+    @Column(name = "SORT_ORDER")
+    private Integer sortOrder;
+
+    @Column(name = "IS_PRIMARY_KEY", length = 1)
+    private String isPrimaryKey;
+
+    @Column(name = "IS_REQUIRED", length = 1)
+    private String isRequired;
+
+    @Column(name = "USE_YN", length = 1)
+    private String useYn;
+
     @CreationTimestamp
     @Column(name = "REG_DT", updatable = false)
     private LocalDateTime regDt;
